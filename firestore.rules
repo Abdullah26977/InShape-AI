@@ -1,0 +1,389 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model (InShape AI)
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {uid} (matches Firebase Auth UID)
+    // Fields:
+    //   - email: string (optional, <= 254 chars, empty or valid email format)
+    //   - displayName: string (optional, <= 100 chars)
+    //   - gender: string (required when onboardingCompleted == true, 1..30 chars)
+    //   - age: int (required when onboardingCompleted == true, 13..110)
+    //   - heightCm: number (required when onboardingCompleted == true, 100..260)
+    //   - weightKg: number (required when onboardingCompleted == true, 25..350)
+    //   - targetWeightKg: number (optional/nullable, 25..350)
+    //   - goal: string (required when onboardingCompleted == true, 'lose_weight' | 'gain_muscle' | 'recomposition')
+    //   - activityLevel: string (required when onboardingCompleted == true, 1..40 chars)
+    //   - environment: string (required when onboardingCompleted == true, 1..40 chars)
+    //   - daysPerWeek: int (required when onboardingCompleted == true, 1..7)
+    //   - bmr: number (required when onboardingCompleted == true, 400..8000)
+    //   - tdee: number (required when onboardingCompleted == true, 500..12000)
+    //   - dailyCalories: int (required when onboardingCompleted == true, 500..10000)
+    //   - proteinGrams: int (required when onboardingCompleted == true, 0..1000)
+    //   - carbsGrams: int (required when onboardingCompleted == true, 0..2000)
+    //   - fatsGrams: int (required when onboardingCompleted == true, 0..500)
+    //   - onboardingCompleted: bool (required)
+    //   - updatedAt: timestamp (required, bounded non-future timestamp)
+    //
+    // Collection: users/{uid}/plans
+    // Document ID: {planId} (e.g., 'active_plan' or generated plan ID)
+    // Fields:
+    //   - title: string (required, 1..150 chars)
+    //   - goal: string (required, 1..120 chars)
+    //   - dailyCalories: int (required, 500..10000)
+    //   - proteinGrams: int (required, 0..1000)
+    //   - carbsGrams: int (required, 0..2000)
+    //   - fatsGrams: int (required, 0..500)
+    //   - days: list (required, 0..31 items; elements map or string if non-empty)
+    //   - coachSummary: string (optional/nullable, <= 4000 chars)
+    //   - createdAt: timestamp (required; immutable on update except active_plan regeneration)
+    //   - updatedAt: timestamp (required)
+    //
+    // Collection: users/{uid}/workout_sessions
+    // Document ID: {sessionId}
+    // Access: Owner-only read/create/delete (updates disabled to preserve history)
+    // Fields:
+    //   - exerciseId: string (required, 1..80 chars)
+    //   - exerciseName: string (required, 1..120 chars)
+    //   - reps: int (required, 0..1000)
+    //   - targetReps: int (required, 1..1000)
+    //   - formAccuracyPercent: number (required, 0..100)
+    //   - caloriesBurned: number (required, 0..5000)
+    //   - durationSeconds: int (required, 0..36000)
+    //   - formIssues: list (required, 0..50 items)
+    //   - completedAt: timestamp (required)
+    //
+    // Collection: users/{uid}/meal_logs
+    // Document ID: {mealId}
+    // Fields:
+    //   - name: string (required, 1..150 chars)
+    //   - mealType: string (required, 1..40 chars)
+    //   - items: list (required, 0..50 items)
+    //   - portionMultiplier: number (required, 0.25..5.0)
+    //   - calories: int (required, 0..10000)
+    //   - proteinGrams: number (required, 0..1000)
+    //   - carbsGrams: number (required, 0..2000)
+    //   - fatsGrams: number (required, 0..500)
+    //   - healthScore: int (required, 0..100)
+    //   - coachTip: string (optional/nullable, <= 1000 chars)
+    //   - loggedAt: timestamp (required)
+    //
+    // Collection: users/{uid}/daily_logs
+    // Document ID: {dateKey} (must match YYYY-MM-DD)
+    // Fields:
+    //   - dateKey: string (required, must equal document ID {dateKey})
+    //   - waterMl: int (required, 0..15000)
+    //   - weightKg: number (optional/nullable, 25..350)
+    //   - updatedAt: timestamp (required)
+    //
+    // Collection: users/{uid}/coach_messages
+    // Document ID: {messageId}
+    // Access: Owner-only read/create/delete (updates disabled to preserve chat history)
+    // Fields:
+    //   - role: string (required, 'user' | 'assistant')
+    //   - content: string (required, 1..8000 chars)
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: users/{uid}/settings
+    // Document ID: {settingId} (e.g., 'reminders'; alphanumeric/underscore/hyphen, 1..64 chars)
+    // Fields: Dynamic user setting map (1..30 keys; reserved privilege keys forbidden;
+    //   optional updatedAt validated as timestamp).
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isStringInRange(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isIntInRange(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    function isNumberInRange(val, minVal, maxVal) {
+      return val is number && val >= minVal && val <= maxVal;
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() <= 254 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidDateKey(dateKey) {
+      return dateKey is string &&
+        dateKey.size() == 10 &&
+        dateKey.matches("^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$");
+    }
+
+    function isValidSettingId(settingId) {
+      return settingId is string &&
+        settingId.size() >= 1 &&
+        settingId.size() <= 64 &&
+        settingId.matches("^[a-zA-Z0-9_-]+$");
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp &&
+        ts >= timestamp.date(2020, 1, 1) &&
+        ts <= request.time + duration.value(10, 'm');
+    }
+
+    // ===============================================================
+    // Domain Validators (Called in both create and update rules)
+    // ===============================================================
+
+    function isValidUserBiometricsAndGoal(data) {
+      return (!('gender' in data) || isStringInRange(data.gender, 1, 30)) &&
+        (!('age' in data) || isIntInRange(data.age, 13, 110)) &&
+        (!('heightCm' in data) || isNumberInRange(data.heightCm, 100, 260)) &&
+        (!('weightKg' in data) || isNumberInRange(data.weightKg, 25, 350)) &&
+        (!('targetWeightKg' in data) || data.targetWeightKg == null || isNumberInRange(data.targetWeightKg, 25, 350)) &&
+        (!('goal' in data) || (data.goal is string && data.goal in ['lose_weight', 'gain_muscle', 'recomposition'])) &&
+        (!('activityLevel' in data) || isStringInRange(data.activityLevel, 1, 40)) &&
+        (!('environment' in data) || isStringInRange(data.environment, 1, 40)) &&
+        (!('daysPerWeek' in data) || isIntInRange(data.daysPerWeek, 1, 7)) &&
+        (!('bmr' in data) || isNumberInRange(data.bmr, 400, 8000)) &&
+        (!('tdee' in data) || isNumberInRange(data.tdee, 500, 12000)) &&
+        (!('dailyCalories' in data) || isIntInRange(data.dailyCalories, 500, 10000)) &&
+        (!('proteinGrams' in data) || isIntInRange(data.proteinGrams, 0, 1000)) &&
+        (!('carbsGrams' in data) || isIntInRange(data.carbsGrams, 0, 2000)) &&
+        (!('fatsGrams' in data) || isIntInRange(data.fatsGrams, 0, 500));
+    }
+
+    function isValidUser(data) {
+      let allowedFields = [
+        'email', 'displayName', 'gender', 'age', 'heightCm', 'weightKg',
+        'targetWeightKg', 'goal', 'activityLevel', 'environment',
+        'daysPerWeek', 'bmr', 'tdee', 'dailyCalories', 'proteinGrams',
+        'carbsGrams', 'fatsGrams', 'onboardingCompleted', 'updatedAt'
+      ];
+      let onboardingRequiredFields = [
+        'gender', 'age', 'heightCm', 'weightKg', 'goal', 'activityLevel',
+        'environment', 'daysPerWeek', 'bmr', 'tdee', 'dailyCalories',
+        'proteinGrams', 'carbsGrams', 'fatsGrams'
+      ];
+      return hasOnlyAllowedFields(data, allowedFields) &&
+        hasRequiredFields(data, ['onboardingCompleted', 'updatedAt']) &&
+        data.onboardingCompleted is bool &&
+        isValidTimestamp(data.updatedAt) &&
+        (!('email' in data) || (data.email is string && (data.email == '' || isValidEmail(data.email)))) &&
+        (!('displayName' in data) || isStringInRange(data.displayName, 0, 100)) &&
+        isValidUserBiometricsAndGoal(data) &&
+        (!data.onboardingCompleted || hasRequiredFields(data, onboardingRequiredFields));
+    }
+
+    function isValidPlan(data) {
+      let allowedFields = [
+        'title', 'goal', 'dailyCalories', 'proteinGrams', 'carbsGrams',
+        'fatsGrams', 'days', 'coachSummary', 'createdAt', 'updatedAt'
+      ];
+      let requiredFields = [
+        'title', 'goal', 'dailyCalories', 'proteinGrams', 'carbsGrams',
+        'fatsGrams', 'days', 'createdAt', 'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, allowedFields) &&
+        hasRequiredFields(data, requiredFields) &&
+        isStringInRange(data.title, 1, 150) &&
+        isStringInRange(data.goal, 1, 120) &&
+        isIntInRange(data.dailyCalories, 500, 10000) &&
+        isIntInRange(data.proteinGrams, 0, 1000) &&
+        isIntInRange(data.carbsGrams, 0, 2000) &&
+        isIntInRange(data.fatsGrams, 0, 500) &&
+        data.days is list &&
+        data.days.size() <= 31 &&
+        (data.days.size() == 0 || (data.days[0] is map && data.days[0].size() <= 20) || isStringInRange(data.days[0], 1, 500)) &&
+        (!('coachSummary' in data) || data.coachSummary == null || isStringInRange(data.coachSummary, 0, 4000)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWorkoutSession(data) {
+      let allowedFields = [
+        'exerciseId', 'exerciseName', 'reps', 'targetReps',
+        'formAccuracyPercent', 'caloriesBurned', 'durationSeconds',
+        'formIssues', 'completedAt'
+      ];
+      return hasOnlyAllowedFields(data, allowedFields) &&
+        hasRequiredFields(data, allowedFields) &&
+        isStringInRange(data.exerciseId, 1, 80) &&
+        isStringInRange(data.exerciseName, 1, 120) &&
+        isIntInRange(data.reps, 0, 1000) &&
+        isIntInRange(data.targetReps, 1, 1000) &&
+        isNumberInRange(data.formAccuracyPercent, 0, 100) &&
+        isNumberInRange(data.caloriesBurned, 0, 5000) &&
+        isIntInRange(data.durationSeconds, 0, 36000) &&
+        data.formIssues is list &&
+        data.formIssues.size() <= 50 &&
+        (data.formIssues.size() == 0 || isStringInRange(data.formIssues[0], 1, 300) || (data.formIssues[0] is map && data.formIssues[0].size() <= 10)) &&
+        isValidTimestamp(data.completedAt);
+    }
+
+    function isValidMealLog(data) {
+      let allowedFields = [
+        'name', 'mealType', 'items', 'portionMultiplier', 'calories',
+        'proteinGrams', 'carbsGrams', 'fatsGrams', 'healthScore',
+        'coachTip', 'loggedAt'
+      ];
+      let requiredFields = [
+        'name', 'mealType', 'items', 'portionMultiplier', 'calories',
+        'proteinGrams', 'carbsGrams', 'fatsGrams', 'healthScore', 'loggedAt'
+      ];
+      return hasOnlyAllowedFields(data, allowedFields) &&
+        hasRequiredFields(data, requiredFields) &&
+        isStringInRange(data.name, 1, 150) &&
+        isStringInRange(data.mealType, 1, 40) &&
+        data.items is list &&
+        data.items.size() <= 50 &&
+        (data.items.size() == 0 || (data.items[0] is map && data.items[0].size() <= 15) || isStringInRange(data.items[0], 1, 200)) &&
+        isNumberInRange(data.portionMultiplier, 0.25, 5.0) &&
+        isIntInRange(data.calories, 0, 10000) &&
+        isNumberInRange(data.proteinGrams, 0, 1000) &&
+        isNumberInRange(data.carbsGrams, 0, 2000) &&
+        isNumberInRange(data.fatsGrams, 0, 500) &&
+        isIntInRange(data.healthScore, 0, 100) &&
+        (!('coachTip' in data) || data.coachTip == null || isStringInRange(data.coachTip, 0, 1000)) &&
+        isValidTimestamp(data.loggedAt);
+    }
+
+    function isValidDailyLog(data, dateKey) {
+      let allowedFields = ['dateKey', 'waterMl', 'weightKg', 'updatedAt'];
+      let requiredFields = ['dateKey', 'waterMl', 'updatedAt'];
+      return hasOnlyAllowedFields(data, allowedFields) &&
+        hasRequiredFields(data, requiredFields) &&
+        data.dateKey is string &&
+        data.dateKey == dateKey &&
+        isValidDateKey(data.dateKey) &&
+        isIntInRange(data.waterMl, 0, 15000) &&
+        (!('weightKg' in data) || data.weightKg == null || isNumberInRange(data.weightKg, 25, 350)) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCoachMessage(data) {
+      let allowedFields = ['role', 'content', 'createdAt'];
+      return hasOnlyAllowedFields(data, allowedFields) &&
+        hasRequiredFields(data, allowedFields) &&
+        data.role is string &&
+        data.role in ['user', 'assistant'] &&
+        isStringInRange(data.content, 1, 8000) &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidSetting(data, settingId) {
+      let forbiddenKeys = ['role', 'roles', 'isAdmin', 'admin', 'permissions', 'uid'];
+      return isValidSettingId(settingId) &&
+        data is map &&
+        data.size() >= 1 &&
+        data.size() <= 30 &&
+        !data.keys().hasAny(forbiddenKeys) &&
+        (!('updatedAt' in data) || isValidTimestamp(data.updatedAt));
+    }
+
+    // ===============================================================
+    // Default Deny
+    // ===============================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ===============================================================
+    // User Profiles & User-Owned Subcollections
+    // ===============================================================
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && isValidUser(request.resource.data);
+      allow update: if isOwner(uid) && isValidUser(request.resource.data);
+      allow delete: if isOwner(uid);
+
+      match /plans/{planId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) &&
+          isStringInRange(planId, 1, 128) &&
+          isValidPlan(request.resource.data);
+        allow update: if isOwner(uid) &&
+          isStringInRange(planId, 1, 128) &&
+          isValidPlan(request.resource.data) &&
+          (planId == 'active_plan' || areImmutableFieldsUnchanged(['createdAt']));
+        allow delete: if isOwner(uid);
+      }
+
+      match /workout_sessions/{sessionId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) &&
+          isStringInRange(sessionId, 1, 128) &&
+          isValidWorkoutSession(request.resource.data);
+        allow update: if false;
+        allow delete: if isOwner(uid);
+      }
+
+      match /meal_logs/{mealId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) &&
+          isStringInRange(mealId, 1, 128) &&
+          isValidMealLog(request.resource.data);
+        allow update: if isOwner(uid) &&
+          isStringInRange(mealId, 1, 128) &&
+          isValidMealLog(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /daily_logs/{dateKey} {
+        // Note: Date-key regex is enforced on writes so collection list queries remain valid.
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) &&
+          isValidDateKey(dateKey) &&
+          isValidDailyLog(request.resource.data, dateKey);
+        allow update: if isOwner(uid) &&
+          isValidDateKey(dateKey) &&
+          isValidDailyLog(request.resource.data, dateKey);
+        allow delete: if isOwner(uid);
+      }
+
+      match /coach_messages/{messageId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) &&
+          isStringInRange(messageId, 1, 128) &&
+          isValidCoachMessage(request.resource.data);
+        allow update: if false;
+        allow delete: if isOwner(uid);
+      }
+
+      match /settings/{settingId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidSetting(request.resource.data, settingId);
+        allow update: if isOwner(uid) && isValidSetting(request.resource.data, settingId);
+        allow delete: if isOwner(uid);
+      }
+    }
+  }
+}
