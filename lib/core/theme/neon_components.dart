@@ -9,7 +9,7 @@ class MetricPill extends StatelessWidget {
     super.key,
     required this.label,
     required this.value,
-    this.accentColor = AppColors.voltLime,
+    this.accentColor = AppColors.gold,
     this.icon,
   });
 
@@ -26,10 +26,10 @@ class MetricPill extends StatelessWidget {
         vertical: AppSpacing.xs,
       ),
       decoration: BoxDecoration(
-        color: accentColor.withValues(alpha: 0.12),
+        color: accentColor.withValues(alpha: 0.11),
         borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
         border: Border.all(
-          color: accentColor.withValues(alpha: 0.35),
+          color: accentColor.withValues(alpha: 0.36),
           width: 1,
         ),
       ),
@@ -71,11 +71,13 @@ class SectionHeader extends StatelessWidget {
   const SectionHeader({
     super.key,
     required this.title,
+    this.subtitle,
     this.actionLabel,
     this.onAction,
   });
 
   final String title;
+  final String? subtitle;
   final String? actionLabel;
   final VoidCallback? onAction;
 
@@ -83,10 +85,26 @@ class SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Text(
-          title,
-          style: AppTypography.displayTitle(fontSize: 18),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: AppTypography.displayTitle(fontSize: 18),
+              ),
+              if (subtitle != null)
+                Text(
+                  subtitle!,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+            ],
+          ),
         ),
         if (actionLabel != null && onAction != null)
           TextButton(
@@ -94,8 +112,8 @@ class SectionHeader extends StatelessWidget {
             child: Text(
               actionLabel!,
               style: const TextStyle(
-                color: AppColors.cyberCyan,
-                fontWeight: FontWeight.w600,
+                color: AppColors.gold,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),

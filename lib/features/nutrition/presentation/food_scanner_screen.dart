@@ -2,16 +2,17 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:camera/camera.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/services/core_providers.dart';
+import '../../../core/theme/ai_brand_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../dashboard/presentation/dashboard_controller.dart';
 import '../domain/meal_models.dart';
@@ -54,7 +55,7 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
         if (!mounted) return;
         setState(() {
           _cameraStatusNote =
-              'Camera permission denied. Pick a meal photo from gallery or run a sample scan.';
+              'Camera access is turned off. Pick a photo from your gallery or run a sample scan.';
         });
         return;
       }
@@ -64,7 +65,7 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
         if (!mounted) return;
         setState(() {
           _cameraStatusNote =
-              'No camera detected on this device/emulator. Use Gallery or Sample AI Scan.';
+              'No camera found on this device. Choose a photo from Gallery or test with Sample Scan.';
         });
         return;
       }
@@ -93,7 +94,7 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
       if (!mounted) return;
       setState(() {
         _cameraStatusNote =
-            'Camera unavailable ($error). Use Gallery or Sample AI Scan.';
+            'Camera unavailable ($error). Pick from Gallery or run a Sample Scan.';
       });
     }
   }
@@ -176,7 +177,7 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Logged ${entry.mealName} (${entry.calories} kcal)'),
+        content: Text('Saved ${entry.mealName} (${entry.calories} kcal)'),
       ),
     );
     context.pop();
@@ -186,7 +187,13 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('AI Food Vision Scanner'),
+        title: const Row(
+          children: [
+            AnimatedAICoreIcon(size: 28, showOuterRing: false),
+            SizedBox(width: 8),
+            Text('AI Food Scanner'),
+          ],
+        ),
       ),
       body: SafeArea(
         child: ListView(
@@ -202,7 +209,6 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
                 }),
               )
             else ...[
-              // Viewfinder + laser overlay
               ClipRRect(
                 borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
                 child: SizedBox(
@@ -216,7 +222,9 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
                         CameraPreview(_cameraController!)
                       else
                         Container(
-                          color: AppColors.charcoal,
+                          decoration: const BoxDecoration(
+                            gradient: AppColors.forestHeroGradient,
+                          ),
                           padding: const EdgeInsets.all(AppSpacing.lg),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -224,11 +232,11 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
                               const Icon(
                                 Icons.center_focus_strong_rounded,
                                 size: 48,
-                                color: AppColors.cyberCyan,
+                                color: AppColors.gold,
                               ),
                               const SizedBox(height: AppSpacing.sm),
                               Text(
-                                _cameraStatusNote ?? 'Initializing Camera...',
+                                _cameraStatusNote ?? 'Starting Camera...',
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
                                   color: AppColors.textSecondary,
@@ -239,7 +247,6 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
                           ),
                         ),
 
-                      // Viewfinder corner brackets & scanning laser
                       CustomPaint(painter: _ScannerFramePainter()),
                       AnimatedBuilder(
                         animation: _laserController,
@@ -255,15 +262,14 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
                                 gradient: const LinearGradient(
                                   colors: [
                                     Colors.transparent,
-                                    AppColors.voltLime,
-                                    AppColors.cyberCyan,
+                                    AppColors.gold,
+                                    AppColors.emerald,
                                     Colors.transparent,
                                   ],
                                 ),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: AppColors.voltLime
-                                        .withValues(alpha: 0.7),
+                                    color: AppColors.gold.withValues(alpha: 0.7),
                                     blurRadius: 10,
                                   ),
                                 ],
@@ -275,19 +281,17 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
 
                       if (_isAnalyzing)
                         Container(
-                          color: AppColors.obsidian.withValues(alpha: 0.72),
+                          color: AppColors.obsidian.withValues(alpha: 0.78),
                           child: const Center(
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                CircularProgressIndicator(
-                                  color: AppColors.voltLime,
-                                ),
+                                AnimatedAICoreIcon(size: 56, isThinking: true),
                                 SizedBox(height: AppSpacing.sm),
                                 Text(
-                                  'Analyzing portions & macros with Gemini Vision...',
+                                  'Checking food portions & nutrition...',
                                   style: TextStyle(
-                                    color: AppColors.voltLime,
+                                    color: AppColors.gold,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -303,7 +307,7 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
               TextField(
                 controller: _hintController,
                 decoration: const InputDecoration(
-                  labelText: 'Optional Dish Hint (e.g. Grilled salmon, extra rice)',
+                  labelText: 'Meal Note (Optional, e.g. Grilled chicken & rice)',
                   prefixIcon: Icon(Icons.restaurant_menu_rounded),
                 ),
               ),
@@ -326,7 +330,7 @@ class _FoodScannerScreenState extends ConsumerState<FoodScannerScreen>
                           : (_cameraReady ? _captureAndAnalyze : _runSampleScan),
                       icon: const Icon(Icons.camera_alt_rounded),
                       label: Text(
-                        _cameraReady ? 'Scan Meal' : 'Run Sample AI Scan',
+                        _cameraReady ? 'Scan Food' : 'Try Sample Scan',
                       ),
                     ),
                   ),
@@ -344,7 +348,7 @@ class _ScannerFramePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = AppColors.voltLime
+      ..color = AppColors.gold
       ..strokeWidth = 3
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
@@ -354,16 +358,12 @@ class _ScannerFramePainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
 
-    // Top-left
     canvas.drawLine(const Offset(pad, pad), const Offset(pad + len, pad), paint);
     canvas.drawLine(const Offset(pad, pad), const Offset(pad, pad + len), paint);
-    // Top-right
     canvas.drawLine(Offset(w - pad, pad), Offset(w - pad - len, pad), paint);
     canvas.drawLine(Offset(w - pad, pad), Offset(w - pad, pad + len), paint);
-    // Bottom-left
     canvas.drawLine(Offset(pad, h - pad), Offset(pad + len, h - pad), paint);
     canvas.drawLine(Offset(pad, h - pad), Offset(pad, h - pad - len), paint);
-    // Bottom-right
     canvas.drawLine(Offset(w - pad, h - pad), Offset(w - pad - len, h - pad), paint);
     canvas.drawLine(Offset(w - pad, h - pad), Offset(w - pad, h - pad - len), paint);
   }

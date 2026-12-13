@@ -1,10 +1,11 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_spacing.dart';
+import '../../../core/theme/ai_brand_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/glassmorphic_widgets.dart';
 import 'coach_controller.dart';
@@ -67,8 +68,8 @@ class _AICoachDrawerState extends ConsumerState<AICoachDrawer> {
         builder: (context, sheetController) {
           return GlassmorphicContainer(
             borderRadius: AppSpacing.radiusXl,
-            backgroundColor: AppColors.charcoal.withValues(alpha: 0.94),
-            borderColor: AppColors.cyberCyan.withValues(alpha: 0.35),
+            backgroundColor: AppColors.charcoal.withValues(alpha: 0.96),
+            borderColor: AppColors.forestGlow,
             padding: EdgeInsets.zero,
             child: Column(
               children: [
@@ -77,7 +78,7 @@ class _AICoachDrawerState extends ConsumerState<AICoachDrawer> {
                   width: 44,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.borderStrong,
+                    color: AppColors.forestGlow,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -88,18 +89,9 @@ class _AICoachDrawerState extends ConsumerState<AICoachDrawer> {
                   ),
                   child: Row(
                     children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: AppColors.aiOrbGradient,
-                        ),
-                        child: const Icon(
-                          Icons.auto_awesome_rounded,
-                          color: AppColors.obsidian,
-                          size: 18,
-                        ),
+                      AnimatedAICoreIcon(
+                        size: 38,
+                        isThinking: coachState.isSendingMessage,
                       ),
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
@@ -111,10 +103,10 @@ class _AICoachDrawerState extends ConsumerState<AICoachDrawer> {
                               style: AppTypography.displayTitle(fontSize: 17),
                             ),
                             const Text(
-                              'Form checks • Meal swaps • Split autoregulation',
+                              'Form advice • Meal ideas • Workout adjustments',
                               style: TextStyle(
                                 fontSize: 11,
-                                color: AppColors.cyberCyan,
+                                color: AppColors.emerald,
                               ),
                             ),
                           ],
@@ -137,14 +129,14 @@ class _AICoachDrawerState extends ConsumerState<AICoachDrawer> {
                   child: Row(
                     children: [
                       _QuickPromptChip(
-                        label: 'Meal Swap Ideas',
+                        label: 'Meal Ideas',
                         onTap: () => _send(
-                          'Suggest a high-protein meal swap that fits my macro target.',
+                          'Suggest a high-protein meal that fits my daily targets.',
                         ),
                       ),
                       const SizedBox(width: AppSpacing.xs),
                       _QuickPromptChip(
-                        label: 'Dial Back Intensity',
+                        label: 'Lighter Workout',
                         onTap: () {
                           AppHaptics.medium();
                           unawaited(
@@ -156,7 +148,7 @@ class _AICoachDrawerState extends ConsumerState<AICoachDrawer> {
                       ),
                       const SizedBox(width: AppSpacing.xs),
                       _QuickPromptChip(
-                        label: 'Boost Intensity',
+                        label: 'Harder Workout',
                         onTap: () {
                           AppHaptics.medium();
                           unawaited(
@@ -168,9 +160,16 @@ class _AICoachDrawerState extends ConsumerState<AICoachDrawer> {
                       ),
                       const SizedBox(width: AppSpacing.xs),
                       _QuickPromptChip(
-                        label: 'Squat Depth Cue',
+                        label: 'Squat Form Tip',
                         onTap: () => _send(
-                          'How do I keep my lower back neutral at the bottom of a squat?',
+                          'How do I keep my lower back safe during squats?',
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      _QuickPromptChip(
+                        label: '5-Min Warm-Up',
+                        onTap: () => _send(
+                          'Give me a quick 5-minute warm-up before lifting.',
                         ),
                       ),
                     ],
@@ -196,13 +195,13 @@ class _AICoachDrawerState extends ConsumerState<AICoachDrawer> {
                           padding: const EdgeInsets.all(AppSpacing.sm),
                           decoration: BoxDecoration(
                             color: msg.isUser
-                                ? AppColors.voltLime.withValues(alpha: 0.16)
+                                ? AppColors.gold.withValues(alpha: 0.14)
                                 : AppColors.charcoalElevated,
                             borderRadius:
                                 BorderRadius.circular(AppSpacing.radiusMd),
                             border: Border.all(
                               color: msg.isUser
-                                  ? AppColors.voltLime.withValues(alpha: 0.45)
+                                  ? AppColors.gold.withValues(alpha: 0.45)
                                   : AppColors.borderTranslucent,
                             ),
                           ),
@@ -210,7 +209,7 @@ class _AICoachDrawerState extends ConsumerState<AICoachDrawer> {
                             msg.content,
                             style: TextStyle(
                               color: msg.isUser
-                                  ? AppColors.voltLime
+                                  ? AppColors.gold
                                   : AppColors.textPrimary,
                             ),
                           ),
@@ -224,7 +223,7 @@ class _AICoachDrawerState extends ConsumerState<AICoachDrawer> {
                     padding: EdgeInsets.only(bottom: AppSpacing.xs),
                     child: LinearProgressIndicator(
                       minHeight: 2,
-                      color: AppColors.cyberCyan,
+                      color: AppColors.gold,
                     ),
                   ),
                 Padding(
@@ -242,7 +241,7 @@ class _AICoachDrawerState extends ConsumerState<AICoachDrawer> {
                           textInputAction: TextInputAction.send,
                           onSubmitted: (_) => _send(),
                           decoration: const InputDecoration(
-                            hintText: 'Ask about form, macros, or split...',
+                            hintText: 'Ask about meals, form, or workouts...',
                           ),
                         ),
                       ),
@@ -284,12 +283,12 @@ class _QuickPromptChip extends StatelessWidget {
         label,
         style: const TextStyle(
           fontSize: 12,
-          color: AppColors.cyberCyan,
+          color: AppColors.emerald,
           fontWeight: FontWeight.w600,
         ),
       ),
-      backgroundColor: AppColors.cyberCyan.withValues(alpha: 0.1),
-      side: BorderSide(color: AppColors.cyberCyan.withValues(alpha: 0.35)),
+      backgroundColor: AppColors.deepForest,
+      side: BorderSide(color: AppColors.emerald.withValues(alpha: 0.4)),
       onPressed: onTap,
     );
   }

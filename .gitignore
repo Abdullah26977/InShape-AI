@@ -19,6 +19,8 @@ build/
 # Firebase local artifacts & secret keys
 firebase-debug.log
 firestore-debug.log
+hs_err_pid*.log
+replay_pid*.log
 .firebase/
 android/app/google-services.json
 ios/Runner/GoogleService-Info.plist

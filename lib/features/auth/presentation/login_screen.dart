@@ -1,12 +1,13 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/services/firebase_bootstrap_service.dart';
+import '../../../core/theme/ai_brand_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/glassmorphic_widgets.dart';
 import 'auth_controller.dart';
@@ -46,214 +47,210 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final firebaseReady = FirebaseBootstrapService.isFirebaseAvailable;
 
     return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.xl),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: AppSpacing.lg),
-                Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        gradient: AppColors.aiOrbGradient,
-                        borderRadius:
-                            BorderRadius.circular(AppSpacing.radiusSm),
-                      ),
-                      child: const Icon(
-                        Icons.bolt_rounded,
-                        color: AppColors.obsidian,
-                        size: 28,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'INSHAPE AI',
-                          style: AppTypography.displayTitle(fontSize: 22),
-                        ),
-                        const Text(
-                          'ADAPTIVE BIOMECHANICS & NUTRITION',
-                          style: TextStyle(
-                            fontSize: 10,
-                            letterSpacing: 1.5,
-                            color: AppColors.cyberCyan,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.xxl),
-                Text(
-                  'Train smarter.\nEvery rep verified.',
-                  style: AppTypography.displayTitle(fontSize: 32),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                const Text(
-                  'Sign in to sync your personalized split, AI food scans, and live pose telemetry.',
-                  style: TextStyle(color: AppColors.textSecondary),
-                ),
-                if (!firebaseReady) ...[
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: AppColors.forestHeroGradient,
+        ),
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                   const SizedBox(height: AppSpacing.md),
-                  const AthleticCard(
-                    borderColor: AppColors.cyberCyan,
-                    padding: EdgeInsets.all(AppSpacing.sm),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.offline_bolt_rounded,
-                          color: AppColors.cyberCyan,
-                          size: 20,
-                        ),
-                        SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: Text(
-                            'Firebase not configured yet. Launch Offline Demo Mode immediately or run flutterfire configure.',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                const SizedBox(height: AppSpacing.xl),
-                AthleticCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                  Row(
                     children: [
-                      TextFormField(
-                        controller: _emailController,
-                        keyboardType: TextInputType.emailAddress,
-                        decoration: const InputDecoration(
-                          labelText: 'Email',
-                          prefixIcon: Icon(Icons.mail_outline_rounded),
-                        ),
-                        validator: (value) {
-                          if (value == null || !value.contains('@')) {
-                            return 'Enter a valid email address';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      TextFormField(
-                        controller: _passwordController,
-                        obscureText: _obscurePassword,
-                        decoration: InputDecoration(
-                          labelText: 'Password',
-                          prefixIcon: const Icon(Icons.lock_outline_rounded),
-                          suffixIcon: IconButton(
-                            onPressed: () => setState(
-                              () => _obscurePassword = !_obscurePassword,
-                            ),
-                            icon: Icon(
-                              _obscurePassword
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
+                      const InShapeCrestLogo(size: 48),
+                      const SizedBox(width: AppSpacing.sm),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'INSHAPE AI',
+                            style: AppTypography.displayTitle(
+                              fontSize: 22,
+                              color: AppColors.gold,
                             ),
                           ),
-                        ),
-                        validator: (value) {
-                          if (value == null || value.length < 6) {
-                            return 'Minimum 6 characters';
-                          }
-                          return null;
-                        },
-                      ),
-                      if (authState.errorMessage != null) ...[
-                        const SizedBox(height: AppSpacing.sm),
-                        Text(
-                          authState.errorMessage!,
-                          style: const TextStyle(
-                            color: AppColors.coralRed,
-                            fontSize: 12,
+                          const Text(
+                            'SMART TRAINING & NUTRITION',
+                            style: TextStyle(
+                              fontSize: 10,
+                              letterSpacing: 1.5,
+                              color: AppColors.emerald,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                        ),
-                      ],
-                      const SizedBox(height: AppSpacing.lg),
-                      ElevatedButton(
-                        onPressed: authState.isSubmitting ? null : _submit,
-                        child: authState.isSubmitting
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: AppColors.obsidian,
-                                ),
-                              )
-                            : const Text('Sign In'),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      OutlinedButton.icon(
-                        onPressed: authState.isSubmitting
-                            ? null
-                            : () {
-                                AppHaptics.light();
-                                unawaited(
-                                  ref
-                                      .read(authControllerProvider.notifier)
-                                      .signInWithGoogle(),
-                                );
-                              },
-                        icon: const Icon(Icons.g_mobiledata_rounded, size: 24),
-                        label: const Text('Continue with Google'),
+                        ],
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: AppColors.cyberCyan),
-                    foregroundColor: AppColors.cyberCyan,
+                  const SizedBox(height: AppSpacing.xl),
+                  Text(
+                    'Train harder.\nStay consistent.',
+                    style: AppTypography.displayTitle(fontSize: 32),
                   ),
-                  onPressed: authState.isSubmitting
-                      ? null
-                      : () {
-                          AppHaptics.medium();
-                          unawaited(
-                            ref
-                                .read(authControllerProvider.notifier)
-                                .continueOfflineDemo(),
-                          );
-                        },
-                  icon: const Icon(Icons.flash_on_rounded),
-                  label: const Text('Explore Instantly (Offline Demo Mode)'),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text(
-                      'New to InShape AI?',
-                      style: TextStyle(color: AppColors.textSecondary),
-                    ),
-                    TextButton(
-                      onPressed: () => context.go('/signup'),
-                      child: const Text(
-                        'Create Account',
-                        style: TextStyle(
-                          color: AppColors.voltLime,
-                          fontWeight: FontWeight.w700,
-                        ),
+                  const SizedBox(height: AppSpacing.xs),
+                  const Text(
+                    'Sign in to keep your workout plan, meal scans, and progress synced across devices.',
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                  if (!firebaseReady) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    const AthleticCard(
+                      borderColor: AppColors.emerald,
+                      padding: EdgeInsets.all(AppSpacing.sm),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.offline_bolt_rounded,
+                            color: AppColors.gold,
+                            size: 20,
+                          ),
+                          SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              'Offline mode is ready. Tap "Try Demo Mode Now" below to explore every feature immediately.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
-                ),
-              ],
+                  const SizedBox(height: AppSpacing.lg),
+                  AthleticCard(
+                    borderColor: AppColors.forestGlow,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TextFormField(
+                          controller: _emailController,
+                          keyboardType: TextInputType.emailAddress,
+                          decoration: const InputDecoration(
+                            labelText: 'Email Address',
+                            prefixIcon: Icon(Icons.mail_outline_rounded),
+                          ),
+                          validator: (value) {
+                            if (value == null || !value.contains('@')) {
+                              return 'Please enter a valid email';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        TextFormField(
+                          controller: _passwordController,
+                          obscureText: _obscurePassword,
+                          decoration: InputDecoration(
+                            labelText: 'Password',
+                            prefixIcon: const Icon(Icons.lock_outline_rounded),
+                            suffixIcon: IconButton(
+                              onPressed: () => setState(
+                                () => _obscurePassword = !_obscurePassword,
+                              ),
+                              icon: Icon(
+                                _obscurePassword
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                              ),
+                            ),
+                          ),
+                          validator: (value) {
+                            if (value == null || value.length < 6) {
+                              return 'Use at least 6 characters';
+                            }
+                            return null;
+                          },
+                        ),
+                        if (authState.errorMessage != null) ...[
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            authState.errorMessage!,
+                            style: const TextStyle(
+                              color: AppColors.coralRed,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: AppSpacing.lg),
+                        ElevatedButton(
+                          onPressed: authState.isSubmitting ? null : _submit,
+                          child: authState.isSubmitting
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: AppColors.obsidian,
+                                  ),
+                                )
+                              : const Text('Sign In'),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        OutlinedButton.icon(
+                          onPressed: authState.isSubmitting
+                              ? null
+                              : () {
+                                  AppHaptics.light();
+                                  unawaited(
+                                    ref
+                                        .read(authControllerProvider.notifier)
+                                        .signInWithGoogle(),
+                                  );
+                                },
+                          icon: const Icon(Icons.g_mobiledata_rounded, size: 24),
+                          label: const Text('Sign In with Google'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: AppColors.emerald, width: 1.4),
+                      foregroundColor: AppColors.emerald,
+                    ),
+                    onPressed: authState.isSubmitting
+                        ? null
+                        : () {
+                            AppHaptics.medium();
+                            unawaited(
+                              ref
+                                  .read(authControllerProvider.notifier)
+                                  .continueOfflineDemo(),
+                            );
+                          },
+                    icon: const Icon(Icons.flash_on_rounded),
+                    label: const Text('Try Demo Mode Now'),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text(
+                        'New here?',
+                        style: TextStyle(color: AppColors.textSecondary),
+                      ),
+                      TextButton(
+                        onPressed: () => context.go('/signup'),
+                        child: const Text(
+                          'Create Account',
+                          style: TextStyle(
+                            color: AppColors.gold,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

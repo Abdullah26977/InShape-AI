@@ -83,7 +83,7 @@ class _ManualLogSheetState extends ConsumerState<ManualLogSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Quick Manual Meal Log',
+                'Add Meal Details',
                 style: AppTypography.displayTitle(fontSize: 18),
               ),
               const SizedBox(height: AppSpacing.md),

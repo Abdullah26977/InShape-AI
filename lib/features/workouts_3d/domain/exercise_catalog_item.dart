@@ -3,6 +3,9 @@ class ExerciseCatalogItem {
     required this.id,
     required this.name,
     required this.category,
+    required this.muscleGroup,
+    required this.difficulty,
+    required this.equipment,
     required this.primaryMuscles,
     required this.secondaryMuscles,
     required this.videoSource,
@@ -10,6 +13,8 @@ class ExerciseCatalogItem {
     required this.setupCues,
     required this.executionCues,
     required this.commonMistakes,
+    required this.breathingCue,
+    required this.proTip,
     required this.supportsPoseTracking,
     required this.estimatedKcalPerRep,
     required this.tempoLabel,
@@ -18,6 +23,9 @@ class ExerciseCatalogItem {
   final String id;
   final String name;
   final String category;
+  final String muscleGroup;
+  final String difficulty;
+  final String equipment;
   final List<String> primaryMuscles;
   final List<String> secondaryMuscles;
 
@@ -30,6 +38,8 @@ class ExerciseCatalogItem {
   final List<String> setupCues;
   final List<String> executionCues;
   final List<String> commonMistakes;
+  final String breathingCue;
+  final String proTip;
   final bool supportsPoseTracking;
   final double estimatedKcalPerRep;
   final String tempoLabel;

@@ -1,16 +1,18 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/glassmorphic_widgets.dart';
 import '../../../core/theme/neon_components.dart';
+import '../../ai_coach/domain/workout_plan.dart';
 import '../../ai_coach/presentation/coach_controller.dart';
 import '../data/exercise_media_repository.dart';
+import 'active_workout_screen.dart';
 
 class WorkoutsSplitScreen extends ConsumerStatefulWidget {
   const WorkoutsSplitScreen({super.key});
@@ -22,21 +24,135 @@ class WorkoutsSplitScreen extends ConsumerStatefulWidget {
 
 class _WorkoutsSplitScreenState extends ConsumerState<WorkoutsSplitScreen> {
   late int _selectedDayNumber = DateTime.now().weekday;
+  String _selectedMuscleFilter = 'All';
+  String _searchQuery = '';
+
+  Future<void> _openCustomWorkoutBuilder() async {
+    final allExercises = ref.read(exerciseMediaRepositoryProvider).getAll();
+    final selectedIds = <String>{'squat', 'pushup', 'plank'};
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Build Custom Workout',
+                  style: AppTypography.displayTitle(fontSize: 20),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Pick the exercises you want to train right now.',
+                  style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 330),
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: allExercises.length,
+                    itemBuilder: (_, idx) {
+                      final item = allExercises[idx];
+                      final picked = selectedIds.contains(item.id);
+                      return CheckboxListTile(
+                        dense: true,
+                        activeColor: AppColors.gold,
+                        checkColor: AppColors.obsidian,
+                        value: picked,
+                        title: Text(item.name),
+                        subtitle: Text(
+                          '${item.muscleGroup} • ${item.primaryMuscles.join(', ')}',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        onChanged: (v) {
+                          setModalState(() {
+                            if (v == true) {
+                              selectedIds.add(item.id);
+                            } else {
+                              selectedIds.remove(item.id);
+                            }
+                          });
+                        },
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                ElevatedButton.icon(
+                  onPressed: selectedIds.isEmpty
+                      ? null
+                      : () {
+                          final chosen = allExercises
+                              .where((e) => selectedIds.contains(e.id))
+                              .map(
+                                (e) => PlannedExercise(
+                                  exerciseId: e.id,
+                                  name: e.name,
+                                  sets: 3,
+                                  reps: e.id == 'plank' ? 45 : 12,
+                                  restSeconds: 60,
+                                  primaryMuscles: e.primaryMuscles,
+                                  notes: e.proTip,
+                                  supportsPoseTracking: e.supportsPoseTracking,
+                                ),
+                              )
+                              .toList();
+                          Navigator.of(ctx).pop();
+                          unawaited(
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => ActiveWorkoutScreen(
+                                  title: 'Custom Session',
+                                  focus: '${chosen.length} Exercises',
+                                  exercises: chosen,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: Text('Start Custom Workout (${selectedIds.length})'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final coachState = ref.watch(coachControllerProvider);
     final plan = coachState.activePlan;
-    final allExercises = ref.watch(exerciseMediaRepositoryProvider).getAll();
+    final repo = ref.watch(exerciseMediaRepositoryProvider);
+    final filteredExercises = repo.filter(
+      muscleTag: _selectedMuscleFilter,
+      query: _searchQuery,
+    );
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('3D Workouts & Split'),
+        title: const Text('Workouts & Videos'),
         actions: [
           IconButton(
-            tooltip: 'Open Live Pose Trainer',
+            tooltip: 'Build Custom Workout',
+            onPressed: () => unawaited(_openCustomWorkoutBuilder()),
+            icon: const Icon(Icons.playlist_add_rounded, color: AppColors.emerald),
+          ),
+          IconButton(
+            tooltip: 'Open AI Camera Coach',
             onPressed: () => unawaited(context.push('/pose-trainer/squat')),
-            icon: const Icon(Icons.videocam_rounded, color: AppColors.voltLime),
+            icon: const Icon(Icons.videocam_rounded, color: AppColors.gold),
           ),
         ],
       ),
@@ -46,20 +162,40 @@ class _WorkoutsSplitScreenState extends ConsumerState<WorkoutsSplitScreen> {
             AppSpacing.md,
             AppSpacing.sm,
             AppSpacing.md,
-            100,
+            110,
           ),
           children: [
             if (plan != null) ...[
               AthleticCard(
-                borderColor: AppColors.voltLime.withValues(alpha: 0.35),
+                gradient: AppColors.forestHeroGradient,
+                borderColor: AppColors.forestGlow,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      plan.title,
-                      style: AppTypography.displayTitle(fontSize: 18),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            plan.title,
+                            style: AppTypography.displayTitle(fontSize: 18),
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: () => unawaited(_openCustomWorkoutBuilder()),
+                          icon: const Icon(
+                            Icons.add_circle_outline_rounded,
+                            size: 16,
+                            color: AppColors.gold,
+                          ),
+                          label: const Text(
+                            'Custom',
+                            style: TextStyle(color: AppColors.gold),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 4),
                     Text(
                       plan.coachSummary,
                       style: const TextStyle(
@@ -82,7 +218,7 @@ class _WorkoutsSplitScreenState extends ConsumerState<WorkoutsSplitScreen> {
                               day.dayName.substring(0, 3).toUpperCase(),
                             ),
                             selected: isSelected,
-                            selectedColor: AppColors.voltLime,
+                            selectedColor: AppColors.gold,
                             labelStyle: TextStyle(
                               color: isSelected
                                   ? AppColors.obsidian
@@ -110,12 +246,12 @@ class _WorkoutsSplitScreenState extends ConsumerState<WorkoutsSplitScreen> {
                   final activeDay = plan.dayForWeekday(_selectedDayNumber);
                   if (activeDay.isRestDay) {
                     return AthleticCard(
-                      borderColor: AppColors.cyberCyan.withValues(alpha: 0.35),
+                      borderColor: AppColors.emerald.withValues(alpha: 0.4),
                       child: Row(
                         children: [
                           const Icon(
                             Icons.self_improvement_rounded,
-                            color: AppColors.cyberCyan,
+                            color: AppColors.emerald,
                             size: 36,
                           ),
                           const SizedBox(width: AppSpacing.md),
@@ -124,12 +260,12 @@ class _WorkoutsSplitScreenState extends ConsumerState<WorkoutsSplitScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '${activeDay.dayName} • ${activeDay.focus}',
+                                  '${activeDay.dayName} • Rest & Recovery',
                                   style: AppTypography.displayTitle(fontSize: 16),
                                 ),
                                 const SizedBox(height: 4),
                                 const Text(
-                                  'Focus on 8k-10k steps, hydration, and light thoracic/hip mobility today.',
+                                  'Take a light walk, stretch tight muscles, and hit your water and protein goals today.',
                                   style: TextStyle(
                                     color: AppColors.textSecondary,
                                     fontSize: 13,
@@ -148,6 +284,8 @@ class _WorkoutsSplitScreenState extends ConsumerState<WorkoutsSplitScreen> {
                     children: [
                       SectionHeader(
                         title: '${activeDay.dayName} — ${activeDay.focus}',
+                        subtitle:
+                            '${activeDay.exercises.length} exercises • ~${activeDay.estimatedMinutes} min',
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       for (final ex in activeDay.exercises)
@@ -164,20 +302,19 @@ class _WorkoutsSplitScreenState extends ConsumerState<WorkoutsSplitScreen> {
                                   height: 48,
                                   decoration: BoxDecoration(
                                     color: ex.supportsPoseTracking
-                                        ? AppColors.voltLime
-                                            .withValues(alpha: 0.14)
-                                        : AppColors.charcoalElevated,
+                                        ? AppColors.gold.withValues(alpha: 0.14)
+                                        : AppColors.deepForest,
                                     borderRadius: BorderRadius.circular(
                                       AppSpacing.radiusSm,
                                     ),
                                   ),
                                   child: Icon(
                                     ex.supportsPoseTracking
-                                        ? Icons.accessibility_new_rounded
-                                        : Icons.fitness_center_rounded,
+                                        ? Icons.videocam_rounded
+                                        : Icons.play_circle_fill_rounded,
                                     color: ex.supportsPoseTracking
-                                        ? AppColors.voltLime
-                                        : AppColors.cyberCyan,
+                                        ? AppColors.gold
+                                        : AppColors.emerald,
                                   ),
                                 ),
                                 const SizedBox(width: AppSpacing.md),
@@ -197,7 +334,7 @@ class _WorkoutsSplitScreenState extends ConsumerState<WorkoutsSplitScreen> {
                                         '${ex.sets} sets × ${ex.reps} reps • ${ex.restSeconds}s rest',
                                         style: AppTypography.monoMetric(
                                           fontSize: 12,
-                                          color: AppColors.cyberCyan,
+                                          color: AppColors.emerald,
                                         ),
                                       ),
                                       const SizedBox(height: 2),
@@ -211,89 +348,174 @@ class _WorkoutsSplitScreenState extends ConsumerState<WorkoutsSplitScreen> {
                                     ],
                                   ),
                                 ),
-                                if (ex.supportsPoseTracking)
-                                  IconButton(
-                                    tooltip: 'Track with AI Camera',
-                                    onPressed: () => unawaited(
-                                      context.push(
-                                        '/pose-trainer/${ex.exerciseId}',
-                                      ),
-                                    ),
-                                    icon: const Icon(
-                                      Icons.videocam_rounded,
-                                      color: AppColors.voltLime,
-                                    ),
-                                  )
-                                else
-                                  const Icon(
-                                    Icons.chevron_right_rounded,
-                                    color: AppColors.textMuted,
-                                  ),
+                                const Icon(
+                                  Icons.chevron_right_rounded,
+                                  color: AppColors.textMuted,
+                                ),
                               ],
                             ),
                           ),
                         ),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            AppHaptics.medium();
+                            unawaited(
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => ActiveWorkoutScreen(
+                                    title:
+                                        '${activeDay.dayName} • ${activeDay.focus}',
+                                    focus: activeDay.focus,
+                                    exercises: activeDay.exercises,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.play_arrow_rounded),
+                          label: Text('Start ${activeDay.dayName} Workout'),
+                        ),
+                      ),
                     ],
                   );
                 },
               ),
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: AppSpacing.lg),
             ],
-            const SectionHeader(title: '3D Exercise Library'),
+            const SectionHeader(
+              title: 'Animated Exercise Library',
+              subtitle: 'Tap any exercise for animated video & 3D muscle map',
+            ),
             const SizedBox(height: AppSpacing.xs),
-            for (final item in allExercises)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: AthleticCard(
-                  onTap: () => unawaited(context.push('/exercise/${item.id}')),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.view_in_ar_rounded,
-                        color: AppColors.cyberCyan,
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.name,
-                              style: AppTypography.displayTitle(fontSize: 15),
+            TextField(
+              onChanged: (v) => setState(() => _searchQuery = v),
+              decoration: const InputDecoration(
+                hintText: 'Search exercise, muscle, or gear...',
+                prefixIcon: Icon(Icons.search_rounded),
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            SizedBox(
+              height: 38,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: ExerciseMediaRepository.muscleFilterTags.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (context, idx) {
+                  final tag = ExerciseMediaRepository.muscleFilterTags[idx];
+                  final selected = tag == _selectedMuscleFilter;
+                  return ChoiceChip(
+                    label: Text(tag),
+                    selected: selected,
+                    selectedColor: AppColors.gold,
+                    backgroundColor: AppColors.charcoalElevated,
+                    labelStyle: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: selected
+                          ? AppColors.obsidian
+                          : AppColors.textPrimary,
+                    ),
+                    onSelected: (_) {
+                      AppHaptics.selection();
+                      setState(() => _selectedMuscleFilter = tag);
+                    },
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            if (filteredExercises.isEmpty)
+              const AthleticCard(
+                child: Text(
+                  'No matching exercises found. Try clearing your filter.',
+                  style: TextStyle(color: AppColors.textSecondary),
+                ),
+              )
+            else
+              for (final item in filteredExercises)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: AthleticCard(
+                    onTap: () => unawaited(context.push('/exercise/${item.id}')),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: AppColors.deepForest,
+                            borderRadius:
+                                BorderRadius.circular(AppSpacing.radiusSm),
+                            border: Border.all(
+                              color: AppColors.forestGlow.withValues(alpha: 0.7),
                             ),
-                            Text(
-                              '${item.category} • ${item.primaryMuscles.join(', ')}',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
+                          ),
+                          child: const Icon(
+                            Icons.play_circle_fill_rounded,
+                            color: AppColors.gold,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.name,
+                                style: AppTypography.displayTitle(fontSize: 15),
+                              ),
+                              Text(
+                                '${item.muscleGroup} • ${item.primaryMuscles.join(', ')}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                              Text(
+                                '${item.difficulty} • ${item.equipment}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: AppColors.emerald,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: item.supportsPoseTracking
+                                    ? AppColors.gold.withValues(alpha: 0.16)
+                                    : AppColors.emerald.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                item.supportsPoseTracking ? 'AI CAM' : 'VIDEO',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  color: item.supportsPoseTracking
+                                      ? AppColors.gold
+                                      : AppColors.emerald,
+                                ),
                               ),
                             ),
                           ],
                         ),
-                      ),
-                      if (item.supportsPoseTracking)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.voltLime.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Text(
-                            'AI CAM',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.voltLime,
-                            ),
-                          ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
           ],
         ),
       ),

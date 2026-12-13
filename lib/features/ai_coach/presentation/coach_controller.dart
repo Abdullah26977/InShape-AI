@@ -87,8 +87,8 @@ class CoachController extends Notifier<CoachState> {
               id: _uuid.v4(),
               role: 'assistant',
               content: profile == null
-                  ? 'Welcome to InShape AI. Complete your quick metabolic profile and I will build your 7-day plan.'
-                  : 'Ready for today\'s session, ${profile.displayName}. Ask for form cues, meal swaps, or intensity adjustments anytime.',
+                  ? 'Welcome to InShape AI. Answer 4 quick steps and I will build your daily nutrition targets and 7-day training plan.'
+                  : 'Ready to train, ${profile.displayName}. Ask me for meal ideas, form tips, warm-ups, or workout adjustments anytime.',
               createdAt: DateTime.now(),
             ),
           ];
@@ -265,6 +265,55 @@ class CoachController extends Notifier<CoachState> {
     state = state.copyWith(
       activePlan: updatedPlan,
       messages: [...state.messages, note],
+    );
+  }
+
+  /// Updates the user's goal, weight, days/week, or gym gear and rebuilds their 7-day plan.
+  Future<void> updateProfileAndRebuildPlan({
+    required String displayName,
+    required FitnessGoal goal,
+    required double weightKg,
+    required double targetWeightKg,
+    required ActivityLevel activityLevel,
+    required WorkoutEnvironment environment,
+    required int daysPerWeek,
+  }) async {
+    final current = state.profile;
+    final user = ref.read(authControllerProvider).user;
+    if (current == null || user == null) return;
+
+    state = state.copyWith(isGeneratingPlan: true);
+
+    final updatedProfile = current.copyWith(
+      displayName: displayName.trim().isEmpty ? current.displayName : displayName.trim(),
+      goal: goal,
+      weightKg: weightKg,
+      targetWeightKg: targetWeightKg,
+      activityLevel: activityLevel,
+      environment: environment,
+      daysPerWeek: daysPerWeek,
+      onboardingCompleted: true,
+    );
+
+    final newPlan =
+        await ref.read(geminiAIServiceProvider).generateWorkoutPlan(updatedProfile);
+    await _repo.saveProfile(updatedProfile);
+    await _repo.saveActivePlan(user.uid, newPlan);
+
+    final note = CoachMessage(
+      id: _uuid.v4(),
+      role: 'assistant',
+      content:
+          'Updated your profile and rebuilt "${newPlan.title}" (${updatedProfile.dailyCalories} kcal/day, ${updatedProfile.proteinGrams}g protein).',
+      createdAt: DateTime.now(),
+    );
+    await _repo.appendMessage(user.uid, note);
+
+    state = state.copyWith(
+      profile: updatedProfile,
+      activePlan: newPlan,
+      messages: [...state.messages, note],
+      isGeneratingPlan: false,
     );
   }
 }

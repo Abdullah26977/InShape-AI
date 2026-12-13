@@ -37,6 +37,7 @@ class RepStateMachine {
 
   double get estimatedCaloriesBurned {
     final factor = switch (exerciseId) {
+      'deadlift' => 0.52,
       'squat' => 0.45,
       'lunge' => 0.42,
       'pushup' => 0.38,
@@ -184,6 +185,8 @@ class RepStateMachine {
         return _measureLunge(pose);
       case 'shoulder_press':
         return _measureShoulderPress(pose);
+      case 'deadlift':
+        return _measureDeadlift(pose);
       default:
         return _measureSquat(pose);
     }
@@ -457,9 +460,60 @@ class RepStateMachine {
     );
   }
 
+  _JointMeasurement? _measureDeadlift(PoseSnapshot pose) {
+    final useLeft = pose.preferLeftSide(
+      const [
+        JointRole.leftShoulder,
+        JointRole.leftHip,
+        JointRole.leftKnee,
+      ],
+      const [
+        JointRole.rightShoulder,
+        JointRole.rightHip,
+        JointRole.rightKnee,
+      ],
+    );
+
+    final shoulderRole =
+        useLeft ? JointRole.leftShoulder : JointRole.rightShoulder;
+    final hipRole = useLeft ? JointRole.leftHip : JointRole.rightHip;
+    final kneeRole = useLeft ? JointRole.leftKnee : JointRole.rightKnee;
+    final ankleRole = useLeft ? JointRole.leftAnkle : JointRole.rightAnkle;
+
+    if (!pose.hasAll([shoulderRole, hipRole, kneeRole])) return null;
+
+    final hipAngle = PoseAngleMath.calculateJointAngleDegrees(
+      pose[shoulderRole]!,
+      pose[hipRole]!,
+      pose[kneeRole]!,
+    );
+
+    String? fault;
+    final flagged = <JointRole>{};
+    if (pose.hasAll([kneeRole, ankleRole])) {
+      final kneeAngle = PoseAngleMath.calculateJointAngleDegrees(
+        pose[hipRole]!,
+        pose[kneeRole]!,
+        pose[ankleRole]!,
+      );
+      if (kneeAngle < 120.0) {
+        fault = 'Push hips back instead of squatting';
+        flagged.addAll([hipRole, kneeRole]);
+      }
+    }
+
+    return _JointMeasurement(
+      primaryAngle: hipAngle,
+      vertexJoint: hipRole,
+      formFaultMessage: fault,
+      flaggedJoints: flagged,
+    );
+  }
+
   JointRole _defaultVertexForExercise() {
     return switch (exerciseId) {
       'squat' || 'lunge' => JointRole.leftKnee,
+      'deadlift' => JointRole.leftHip,
       _ => JointRole.leftElbow,
     };
   }
@@ -482,13 +536,19 @@ class RepStateMachine {
           enterDescendingBelow: 128.0,
           peakBelow: 58.0,
           completeAbove: 140.0,
-          shallowRepCue: 'Curl all the way up for full contraction',
+          shallowRepCue: 'Curl all the way up for full squeeze',
         ),
       'lunge' => const _RepThresholds(
           enterDescendingBelow: 136.0,
           peakBelow: 102.0,
           completeAbove: 148.0,
           shallowRepCue: 'Lower back knee toward 90 degrees',
+        ),
+      'deadlift' => const _RepThresholds(
+          enterDescendingBelow: 148.0,
+          peakBelow: 108.0,
+          completeAbove: 162.0,
+          shallowRepCue: 'Hinge hips deeper until hamstrings stretch',
         ),
       _ => const _RepThresholds(
           enterDescendingBelow: 142.0,

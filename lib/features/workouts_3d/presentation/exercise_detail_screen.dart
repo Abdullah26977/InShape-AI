@@ -8,7 +8,9 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/glassmorphic_widgets.dart';
+import '../../ai_coach/domain/workout_plan.dart';
 import '../data/exercise_media_repository.dart';
+import 'active_workout_screen.dart';
 import 'anatomy_3d_viewer.dart';
 import 'motion_video_player.dart';
 
@@ -52,8 +54,8 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                 children: [
                   Expanded(
                     child: _ModeToggleButton(
-                      label: '3D Motion Loop',
-                      icon: Icons.play_arrow_rounded,
+                      label: 'Animated Video',
+                      icon: Icons.play_circle_fill_rounded,
                       selected: !_showAnatomyMode,
                       onTap: () {
                         AppHaptics.selection();
@@ -63,7 +65,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                   ),
                   Expanded(
                     child: _ModeToggleButton(
-                      label: '3D Anatomy (.glb)',
+                      label: '3D Muscle View',
                       icon: Icons.view_in_ar_rounded,
                       selected: _showAnatomyMode,
                       onTap: () {
@@ -84,6 +86,8 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
             ),
             const SizedBox(height: AppSpacing.md),
             AthleticCard(
+              gradient: AppColors.forestHeroGradient,
+              borderColor: AppColors.forestGlow,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -91,11 +95,11 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        exercise.category.toUpperCase(),
+                        '${exercise.muscleGroup.toUpperCase()} • ${exercise.difficulty.toUpperCase()}',
                         style: const TextStyle(
                           fontSize: 11,
-                          letterSpacing: 1.2,
-                          color: AppColors.cyberCyan,
+                          letterSpacing: 1.1,
+                          color: AppColors.emerald,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -103,10 +107,18 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                         'Tempo ${exercise.tempoLabel}',
                         style: AppTypography.monoMetric(
                           fontSize: 12,
-                          color: AppColors.voltLime,
+                          color: AppColors.gold,
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Gear: ${exercise.equipment}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Wrap(
@@ -123,7 +135,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          backgroundColor: AppColors.voltLime,
+                          backgroundColor: AppColors.gold,
                           side: BorderSide.none,
                         ),
                       for (final m in exercise.secondaryMuscles)
@@ -144,44 +156,123 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
             ),
             const SizedBox(height: AppSpacing.md),
             _ChecklistSection(
-              title: 'Setup',
-              accent: AppColors.cyberCyan,
+              title: 'How to Set Up',
+              accent: AppColors.emerald,
               icon: Icons.tune_rounded,
               items: exercise.setupCues,
             ),
             const SizedBox(height: AppSpacing.sm),
             _ChecklistSection(
-              title: 'Execution',
-              accent: AppColors.voltLime,
+              title: 'Step-by-Step Form',
+              accent: AppColors.gold,
               icon: Icons.check_circle_outline_rounded,
               items: exercise.executionCues,
             ),
             const SizedBox(height: AppSpacing.sm),
             _ChecklistSection(
-              title: 'Common Mistakes to Avoid',
+              title: 'Mistakes to Avoid',
               accent: AppColors.coralRed,
               icon: Icons.warning_amber_rounded,
               items: exercise.commonMistakes,
             ),
-            const SizedBox(height: AppSpacing.lg),
-            if (exercise.supportsPoseTracking)
-              ElevatedButton.icon(
-                onPressed: () {
-                  AppHaptics.medium();
-                  unawaited(context.push('/pose-trainer/${exercise.id}'));
-                },
-                icon: const Icon(Icons.videocam_rounded),
-                label: const Text('Start AI Camera Tracking'),
-              )
-            else
-              OutlinedButton.icon(
-                onPressed: () {
-                  AppHaptics.light();
-                  unawaited(context.push('/pose-trainer/squat'));
-                },
-                icon: const Icon(Icons.videocam_outlined),
-                label: const Text('Open Pose Trainer (Supported Lifts)'),
+            const SizedBox(height: AppSpacing.sm),
+            AthleticCard(
+              borderColor: AppColors.emerald.withValues(alpha: 0.35),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.air_rounded,
+                        size: 18,
+                        color: AppColors.emerald,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Breathing & Pro Tip',
+                        style: AppTypography.displayTitle(
+                          fontSize: 15,
+                          color: AppColors.emerald,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    exercise.breathingCue,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Tip: ${exercise.proTip}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.gold,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      AppHaptics.light();
+                      unawaited(
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => ActiveWorkoutScreen(
+                              title: exercise.name,
+                              focus: exercise.muscleGroup,
+                              exercises: [
+                                PlannedExercise(
+                                  exerciseId: exercise.id,
+                                  name: exercise.name,
+                                  sets: 3,
+                                  reps: 12,
+                                  restSeconds: 60,
+                                  primaryMuscles: exercise.primaryMuscles,
+                                  notes: exercise.proTip,
+                                  supportsPoseTracking:
+                                      exercise.supportsPoseTracking,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.play_arrow_rounded),
+                    label: const Text('Log Sets'),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  flex: 2,
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      AppHaptics.medium();
+                      final targetId =
+                          exercise.supportsPoseTracking ? exercise.id : 'squat';
+                      unawaited(context.push('/pose-trainer/$targetId'));
+                    },
+                    icon: const Icon(Icons.videocam_rounded),
+                    label: Text(
+                      exercise.supportsPoseTracking
+                          ? 'Start Camera Coach'
+                          : 'Open Camera Coach',
+                    ),
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: AppSpacing.xxl),
           ],
         ),
@@ -211,7 +302,7 @@ class _ModeToggleButton extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: selected ? AppColors.voltLime : Colors.transparent,
+          color: selected ? AppColors.gold : Colors.transparent,
           borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
         ),
         child: Row(
@@ -254,7 +345,7 @@ class _ChecklistSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AthleticCard(
-      borderColor: accent.withValues(alpha: 0.3),
+      borderColor: accent.withValues(alpha: 0.35),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -7,8 +7,8 @@ import '../../../core/constants/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../domain/exercise_catalog_item.dart';
 
-/// Interactive 360-degree `.glb` 3D anatomy viewer powered by `model_viewer_plus`,
-/// with graceful fallback on unsupported desktop platforms or offline errors.
+/// Interactive 360-degree `.glb` 3D muscle viewer powered by `model_viewer_plus`,
+/// loading bundled dark-green & gold anatomical models offline.
 class Anatomy3DViewer extends StatelessWidget {
   const Anatomy3DViewer({
     super.key,
@@ -36,12 +36,35 @@ class Anatomy3DViewer extends StatelessWidget {
         children: [
           ModelViewer(
             src: exercise.modelGlbSource,
-            alt: '${exercise.name} 3D anatomy model',
+            alt: '${exercise.name} 3D muscle model',
             cameraControls: true,
             autoRotate: true,
-            autoRotateDelay: 1200,
+            autoPlay: true,
+            autoRotateDelay: 900,
             backgroundColor: AppColors.obsidian,
             loading: Loading.eager,
+          ),
+          Positioned(
+            left: AppSpacing.sm,
+            top: AppSpacing.sm,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: 5,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.obsidian.withValues(alpha: 0.84),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                border: Border.all(color: AppColors.borderGold),
+              ),
+              child: Text(
+                'Gold = Primary Muscles',
+                style: AppTypography.monoMetric(
+                  fontSize: 10,
+                  color: AppColors.gold,
+                ),
+              ),
+            ),
           ),
           Positioned(
             left: AppSpacing.sm,
@@ -52,7 +75,7 @@ class Anatomy3DViewer extends StatelessWidget {
                 vertical: 6,
               ),
               decoration: BoxDecoration(
-                color: AppColors.obsidian.withValues(alpha: 0.78),
+                color: AppColors.obsidian.withValues(alpha: 0.82),
                 borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                 border: Border.all(color: AppColors.borderTranslucent),
               ),
@@ -62,7 +85,7 @@ class Anatomy3DViewer extends StatelessWidget {
                   Icon(
                     Icons.threesixty_rounded,
                     size: 15,
-                    color: AppColors.cyberCyan,
+                    color: AppColors.emerald,
                   ),
                   SizedBox(width: 6),
                   Text(
@@ -90,9 +113,9 @@ class _AnatomyFallbackCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        gradient: AppColors.obsidianCardGradient,
+        gradient: AppColors.forestHeroGradient,
         borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        border: Border.all(color: AppColors.cyberCyan.withValues(alpha: 0.4)),
+        border: Border.all(color: AppColors.forestGlow),
       ),
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
@@ -101,16 +124,16 @@ class _AnatomyFallbackCard extends StatelessWidget {
           const Icon(
             Icons.accessibility_new_rounded,
             size: 46,
-            color: AppColors.cyberCyan,
+            color: AppColors.gold,
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            '3D Muscle Target Map',
+            '3D Muscle Focus Map',
             style: AppTypography.displayTitle(fontSize: 16),
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            'Primary: ${exercise.primaryMuscles.join(', ')}\nSecondary: ${exercise.secondaryMuscles.join(', ')}',
+            'Main Muscles: ${exercise.primaryMuscles.join(', ')}\nSupport Muscles: ${exercise.secondaryMuscles.join(', ')}',
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 12,

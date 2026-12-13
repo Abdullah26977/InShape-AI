@@ -34,17 +34,17 @@ class CalorieProgressRing extends StatelessWidget {
             size: Size.square(size),
             painter: _RingPainter(
               progress: progress,
-              ringColor: isOver ? AppColors.coralRed : AppColors.voltLime,
+              ringColor: isOver ? AppColors.coralRed : AppColors.gold,
             ),
           ),
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                isOver ? 'OVER TARGET' : 'REMAINING',
+                isOver ? 'OVER GOAL' : 'LEFT TODAY',
                 style: TextStyle(
                   fontSize: 10,
-                  letterSpacing: 1.1,
+                  letterSpacing: 1.0,
                   fontWeight: FontWeight.w700,
                   color: isOver ? AppColors.coralRed : AppColors.textSecondary,
                 ),
@@ -53,7 +53,7 @@ class CalorieProgressRing extends StatelessWidget {
               Text(
                 '${remaining.abs()}',
                 style: AppTypography.monoMetric(
-                  fontSize: 28,
+                  fontSize: 27,
                   color: isOver ? AppColors.coralRed : AppColors.textPrimary,
                 ),
               ),
@@ -61,7 +61,7 @@ class CalorieProgressRing extends StatelessWidget {
                 'kcal',
                 style: AppTypography.monoMetric(
                   fontSize: 12,
-                  color: AppColors.textSecondary,
+                  color: AppColors.emerald,
                 ),
               ),
             ],

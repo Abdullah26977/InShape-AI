@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_spacing.dart';
@@ -57,9 +57,9 @@ abstract final class AppTheme {
       cardColor: AppColors.charcoal,
       dividerColor: AppColors.borderTranslucent,
       colorScheme: const ColorScheme.dark(
-        primary: AppColors.voltLime,
+        primary: AppColors.gold,
         onPrimary: AppColors.obsidian,
-        secondary: AppColors.cyberCyan,
+        secondary: AppColors.emerald,
         onSecondary: AppColors.obsidian,
         error: AppColors.coralRed,
         onError: AppColors.textPrimary,
@@ -79,7 +79,7 @@ abstract final class AppTheme {
         bodyMedium: GoogleFonts.inter(
           fontSize: 14,
           color: AppColors.textPrimary,
-          height: 1.4,
+          height: 1.45,
         ),
         bodySmall: GoogleFonts.inter(
           fontSize: 12,
@@ -96,7 +96,7 @@ abstract final class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.voltLime,
+          backgroundColor: AppColors.gold,
           foregroundColor: AppColors.obsidian,
           disabledBackgroundColor: AppColors.charcoalElevated,
           disabledForegroundColor: AppColors.textMuted,
@@ -117,7 +117,7 @@ abstract final class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.textPrimary,
-          side: const BorderSide(color: AppColors.borderStrong),
+          side: const BorderSide(color: AppColors.forestGlow, width: 1.2),
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.lg,
             vertical: 14,
@@ -128,6 +128,19 @@ abstract final class AppTheme {
           textStyle: GoogleFonts.spaceGrotesk(
             fontSize: 14,
             fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: SegmentedButton.styleFrom(
+          backgroundColor: AppColors.charcoalElevated,
+          foregroundColor: AppColors.textSecondary,
+          selectedBackgroundColor: AppColors.gold,
+          selectedForegroundColor: AppColors.obsidian,
+          side: const BorderSide(color: AppColors.borderTranslucent),
+          textStyle: GoogleFonts.spaceGrotesk(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),
@@ -150,7 +163,7 @@ abstract final class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          borderSide: const BorderSide(color: AppColors.voltLime, width: 1.4),
+          borderSide: const BorderSide(color: AppColors.gold, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
@@ -172,7 +185,7 @@ abstract final class AppTheme {
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-          side: const BorderSide(color: AppColors.borderTranslucent),
+          side: const BorderSide(color: AppColors.forestGlow),
         ),
       ),
     );

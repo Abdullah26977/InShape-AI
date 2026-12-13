@@ -1,3 +1,4 @@
+import 'package:lottie/lottie.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -43,10 +44,13 @@ class SetSummarySheet extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(
-                  Icons.verified_rounded,
-                  color: AppColors.voltLime,
-                  size: 28,
+                SizedBox(
+                  width: 56,
+                  height: 56,
+                  child: Lottie.asset(
+                    'assets/animations/trophy_burst.json',
+                    repeat: false,
+                  ),
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 Expanded(
@@ -65,7 +69,7 @@ class SetSummarySheet extends StatelessWidget {
                 MetricPill(
                   label: 'REPS',
                   value: '${summary.reps} / ${summary.targetReps}',
-                  accentColor: AppColors.voltLime,
+                  accentColor: AppColors.gold,
                 ),
                 MetricPill(
                   label: 'FORM SCORE',
@@ -73,12 +77,12 @@ class SetSummarySheet extends StatelessWidget {
                   accentColor: scoreColor,
                 ),
                 MetricPill(
-                  label: 'CALORIES',
+                  label: 'BURNED',
                   value: '${summary.caloriesBurned.toStringAsFixed(1)} kcal',
-                  accentColor: AppColors.cyberCyan,
+                  accentColor: AppColors.emerald,
                 ),
                 MetricPill(
-                  label: 'DURATION',
+                  label: 'TIME',
                   value: AppFormatters.formatDurationSeconds(
                     summary.durationSeconds,
                   ),
@@ -89,12 +93,12 @@ class SetSummarySheet extends StatelessWidget {
             const SizedBox(height: AppSpacing.md),
             if (summary.formIssues.isEmpty)
               const Text(
-                'Zero form breaks flagged. Textbook biomechanics across the set!',
+                'Great form! No mistakes detected during your set.',
                 style: TextStyle(color: AppColors.emerald),
               )
             else ...[
               const Text(
-                'Form Cues Detected:',
+                'Things to Watch Next Set:',
                 style: TextStyle(
                   color: AppColors.textSecondary,
                   fontWeight: FontWeight.w600,
@@ -110,7 +114,7 @@ class SetSummarySheet extends StatelessWidget {
             const SizedBox(height: AppSpacing.lg),
             ElevatedButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Done & Saved to Telemetry'),
+              child: const Text('Save & Continue'),
             ),
           ],
         ),

@@ -27,6 +27,7 @@ class PlannedExercise {
     'bicep_curl',
     'lunge',
     'shoulder_press',
+    'deadlift',
   };
 
   factory PlannedExercise.fromMap(Map<String, dynamic> map) {
@@ -44,7 +45,7 @@ class PlannedExercise {
       reps: ((map['reps'] as num?)?.toInt() ?? 12).clamp(1, 100),
       restSeconds: ((map['restSeconds'] as num?)?.toInt() ?? 60).clamp(15, 300),
       primaryMuscles: muscles,
-      notes: (map['notes'] as String?) ?? 'Controlled tempo, full range of motion.',
+      notes: (map['notes'] as String?) ?? 'Smooth pace and full range of motion.',
       supportsPoseTracking:
           (map['supportsPoseTracking'] as bool?) ?? trackedIds.contains(normalizedId),
     );
@@ -55,8 +56,13 @@ class PlannedExercise {
     if (id.contains('push')) return 'pushup';
     if (id.contains('curl')) return 'bicep_curl';
     if (id.contains('lunge')) return 'lunge';
-    if (id.contains('press')) return 'shoulder_press';
+    if (id.contains('shoulder') || id == 'press') return 'shoulder_press';
+    if (id.contains('bench') || id.contains('chest_press')) return 'bench_press';
+    if (id.contains('deadlift') || id.contains('rdl')) return 'deadlift';
+    if (id.contains('pullup') || id.contains('chin')) return 'pullup';
     if (id.contains('row')) return 'dumbbell_row';
+    if (id.contains('bridge') || id.contains('thrust')) return 'glute_bridge';
+    if (id.contains('twist')) return 'russian_twist';
     if (id.contains('plank')) return 'plank';
     return id;
   }

@@ -40,6 +40,11 @@ class GeminiAIService {
                       'shoulder_press',
                       'dumbbell_row',
                       'plank',
+                      'deadlift',
+                      'bench_press',
+                      'pullup',
+                      'glute_bridge',
+                      'russian_twist',
                     ],
                   ),
                   'name': Schema.string(),
@@ -146,7 +151,7 @@ Create a 7-day personalized workout split for an athlete with:
 - Daily Calories: ${profile.dailyCalories} kcal (P ${profile.proteinGrams}g / C ${profile.carbsGrams}g / F ${profile.fatsGrams}g)
 
 Ensure exactly 7 days (dayNumber 1..7) where exactly ${profile.daysPerWeek} days are active training days and ${7 - profile.daysPerWeek} days are rest/recovery days (isRestDay: true, exercises: []).
-Prioritize the supported exercises (squat, pushup, bicep_curl, lunge, shoulder_press, dumbbell_row, plank) adapted to ${profile.environment.label}.
+Prioritize the supported exercises (squat, pushup, bicep_curl, lunge, shoulder_press, dumbbell_row, plank, deadlift, bench_press, pullup, glute_bridge, russian_twist) adapted to ${profile.environment.label}. Use clear, encouraging, everyday English.
 ''';
 
       final response = await model.generateContent([Content.text(prompt)]);
@@ -324,18 +329,30 @@ ${mealHint != null && mealHint.trim().isNotEmpty ? 'User note: $mealHint' : ''}
                 sets: 4,
                 reps: profile.goal == FitnessGoal.gainMuscle ? 10 : 14,
                 restSeconds: 75,
-                primaryMuscles: const ['Quadriceps', 'Glutes', 'Core'],
-                notes: 'Descend until thighs are parallel; keep chest tall.',
+                primaryMuscles: const ['Quads', 'Glutes', 'Core'],
+                notes: 'Lower down until thighs are parallel and keep chest tall.',
                 supportsPoseTracking: true,
               ),
               PlannedExercise(
+                exerciseId: isBodyweight ? 'glute_bridge' : 'deadlift',
+                name: isBodyweight
+                    ? 'Glute Bridge'
+                    : 'Romanian Dumbbell Deadlift',
+                sets: 3,
+                reps: 12,
+                restSeconds: 75,
+                primaryMuscles: const ['Hamstrings', 'Glutes'],
+                notes: 'Push hips back with a flat spine and squeeze at the top.',
+                supportsPoseTracking: !isBodyweight,
+              ),
+              PlannedExercise(
                 exerciseId: 'lunge',
-                name: isBodyweight ? 'Alternating Reverse Lunge' : 'Dumbbell Lunge',
+                name: isBodyweight ? 'Alternating Lunge' : 'Dumbbell Lunge',
                 sets: 3,
                 reps: 12,
                 restSeconds: 60,
-                primaryMuscles: const ['Glutes', 'Quads', 'Hamstrings'],
-                notes: 'Control the knee descent without letting it cave inward.',
+                primaryMuscles: const ['Glutes', 'Quads'],
+                notes: 'Keep front knee steady and step back smoothly.',
                 supportsPoseTracking: true,
               ),
               const PlannedExercise(
@@ -344,8 +361,8 @@ ${mealHint != null && mealHint.trim().isNotEmpty ? 'User note: $mealHint' : ''}
                 sets: 3,
                 reps: 45,
                 restSeconds: 45,
-                primaryMuscles: ['Core', 'Transverse Abdominis'],
-                notes: 'Hold 45 seconds per set with braced ribs and glutes.',
+                primaryMuscles: ['Core', 'Abs'],
+                notes: 'Hold 45 seconds per set with tight abs and steady breathing.',
                 supportsPoseTracking: false,
               ),
             ],
@@ -356,19 +373,19 @@ ${mealHint != null && mealHint.trim().isNotEmpty ? 'User note: $mealHint' : ''}
           WorkoutDay(
             dayNumber: dayNumber,
             dayName: dayNames[i],
-            focus: 'Upper Body Push & Shoulders',
+            focus: 'Chest, Shoulders & Core',
             isRestDay: false,
-            estimatedMinutes: 38,
+            estimatedMinutes: 40,
             exercises: [
-              const PlannedExercise(
-                exerciseId: 'pushup',
-                name: 'Strict Push-Up',
+              PlannedExercise(
+                exerciseId: isBodyweight ? 'pushup' : 'bench_press',
+                name: isBodyweight ? 'Strict Push-Up' : 'Dumbbell Chest Press',
                 sets: 4,
                 reps: 12,
                 restSeconds: 60,
-                primaryMuscles: ['Chest', 'Anterior Delts', 'Triceps'],
-                notes: 'Tuck elbows around 45 degrees and keep a rigid plank.',
-                supportsPoseTracking: true,
+                primaryMuscles: const ['Chest', 'Front Shoulders', 'Triceps'],
+                notes: 'Keep elbows tucked at 45 degrees and control the press.',
+                supportsPoseTracking: isBodyweight,
               ),
               PlannedExercise(
                 exerciseId: 'shoulder_press',
@@ -378,18 +395,29 @@ ${mealHint != null && mealHint.trim().isNotEmpty ? 'User note: $mealHint' : ''}
                 sets: 3,
                 reps: 10,
                 restSeconds: 75,
-                primaryMuscles: const ['Deltoids', 'Triceps', 'Upper Traps'],
-                notes: 'Lock ribs down and press cleanly overhead.',
+                primaryMuscles: const ['Shoulders', 'Triceps'],
+                notes: 'Keep abs tight and press cleanly overhead.',
                 supportsPoseTracking: true,
               ),
+              if (!isBodyweight)
+                const PlannedExercise(
+                  exerciseId: 'pushup',
+                  name: 'Strict Push-Up Finisher',
+                  sets: 3,
+                  reps: 12,
+                  restSeconds: 60,
+                  primaryMuscles: ['Chest', 'Triceps'],
+                  notes: 'Keep body straight like a plank on every rep.',
+                  supportsPoseTracking: true,
+                ),
               const PlannedExercise(
-                exerciseId: 'plank',
-                name: 'Plank Shoulder Taps',
+                exerciseId: 'russian_twist',
+                name: 'Seated Russian Twist',
                 sets: 3,
-                reps: 16,
+                reps: 20,
                 restSeconds: 45,
-                primaryMuscles: ['Core', 'Serratus Anterior'],
-                notes: 'Minimize hip sway between taps.',
+                primaryMuscles: ['Obliques', 'Abs'],
+                notes: 'Rotate shoulders smoothly from side to side.',
                 supportsPoseTracking: false,
               ),
             ],
@@ -400,32 +428,32 @@ ${mealHint != null && mealHint.trim().isNotEmpty ? 'User note: $mealHint' : ''}
           WorkoutDay(
             dayNumber: dayNumber,
             dayName: dayNames[i],
-            focus: 'Pull, Arms & Conditioning',
+            focus: 'Back, Biceps & Conditioning',
             isRestDay: false,
             estimatedMinutes: 40,
             exercises: [
               PlannedExercise(
-                exerciseId: 'dumbbell_row',
+                exerciseId: isBodyweight ? 'pullup' : 'dumbbell_row',
                 name: isBodyweight
-                    ? 'Towel / Table Inverted Row'
+                    ? 'Pull-Up / Chin-Up'
                     : 'Single-Arm Dumbbell Row',
                 sets: 4,
-                reps: 12,
-                restSeconds: 60,
-                primaryMuscles: const ['Lats', 'Rhomboids', 'Rear Delts'],
-                notes: 'Drive elbow toward hip and pause 1 second at top.',
+                reps: isBodyweight ? 8 : 12,
+                restSeconds: 75,
+                primaryMuscles: const ['Lats', 'Upper Back'],
+                notes: 'Drive elbows back toward your ribs and squeeze at top.',
                 supportsPoseTracking: false,
               ),
               PlannedExercise(
                 exerciseId: 'bicep_curl',
                 name: isBodyweight
                     ? 'Isometric Towel Curl'
-                    : 'Strict Bicep Curl',
+                    : 'Strict Dumbbell Curl',
                 sets: 3,
                 reps: 12,
                 restSeconds: 50,
-                primaryMuscles: const ['Biceps Brachii', 'Brachialis'],
-                notes: 'Pin upper arms to your sides; avoid swinging torso.',
+                primaryMuscles: const ['Biceps', 'Forearms'],
+                notes: 'Pin elbows to your sides and avoid swinging your back.',
                 supportsPoseTracking: true,
               ),
               const PlannedExercise(
@@ -435,7 +463,7 @@ ${mealHint != null && mealHint.trim().isNotEmpty ? 'User note: $mealHint' : ''}
                 reps: 15,
                 restSeconds: 60,
                 primaryMuscles: ['Quads', 'Glutes'],
-                notes: '3-second eccentric lowering on every rep.',
+                notes: 'Take 3 full seconds to lower down on every rep.',
                 supportsPoseTracking: true,
               ),
             ],
@@ -446,14 +474,14 @@ ${mealHint != null && mealHint.trim().isNotEmpty ? 'User note: $mealHint' : ''}
 
     return WorkoutPlan(
       id: 'active_plan',
-      title: '${profile.goal.label} • ${profile.daysPerWeek}-Day Split',
+      title: '${profile.goal.label} • ${profile.daysPerWeek}-Day Plan',
       goal: profile.goal,
       dailyCalories: profile.dailyCalories,
       proteinGrams: profile.proteinGrams,
       carbsGrams: profile.carbsGrams,
       fatsGrams: profile.fatsGrams,
       coachSummary:
-          'Calibrated to ${profile.dailyCalories} kcal/day with ${profile.proteinGrams}g protein across ${profile.daysPerWeek} ${profile.environment.label.toLowerCase()} sessions.',
+          'Built for ${profile.dailyCalories} kcal/day with ${profile.proteinGrams}g protein across ${profile.daysPerWeek} ${profile.environment.label.toLowerCase()} workouts per week.',
       days: days,
       createdAt: now,
       updatedAt: now,
@@ -527,20 +555,26 @@ ${mealHint != null && mealHint.trim().isNotEmpty ? 'User note: $mealHint' : ''}
         lower.contains('protein') ||
         lower.contains('eat')) {
       final protein = profile?.proteinGrams ?? 150;
-      return 'Target ~$protein g protein today. Easy swap: trade refined carbs for 180g Greek yogurt + berries or 150g grilled chicken breast + roasted sweet potato to stay tight on macros.';
+      return 'Aim for around $protein g protein today. Simple high-protein picks: 180g grilled chicken with jasmine rice, 3 whole eggs + 200g steak, or 200g Greek yogurt with a scoop of whey and berries.';
+    }
+    if (lower.contains('warm') || lower.contains('stretch')) {
+      return 'Quick 5-minute warm-up: 30s arm circles, 10 bodyweight squats, 10 inchworms, and 2 light warm-up sets before your main working weight.';
+    }
+    if (lower.contains('recover') || lower.contains('sore') || lower.contains('rest')) {
+      return 'Prioritize 7 to 8 hours of sleep, hit your daily water goal, take a brisk 15-minute walk to flush soreness, and keep protein steady even on rest days.';
     }
     if (lower.contains('squat') ||
         lower.contains('form') ||
         lower.contains('knee') ||
         lower.contains('push')) {
-      return 'Keep your ribs stacked over hips, drive knees slightly out in line with toes, and control a 2-second descent. Launch Pose Trainer for live joint angle voice cues.';
+      return 'Keep your chest proud, tighten your core, and lower smoothly for 2-3 seconds on each rep. Open the AI Camera Coach for live angle checks and voice feedback.';
     }
     if (lower.contains('intensity') ||
         lower.contains('hard') ||
         lower.contains('tired') ||
         lower.contains('adjust')) {
-      return 'To autoregulate today without losing momentum, keep the same exercises in ${activePlan?.title ?? "your split"} and reduce 1 working set per movement while leaving 2 reps in reserve.';
+      return 'To adjust today\'s workload without losing progress, keep the same exercises in ${activePlan?.title ?? "your plan"}, drop 1 set per movement, and stop 2 reps before failure.';
     }
-    return 'Stay locked onto ${profile?.dailyCalories ?? 2200} kcal/day and today\'s ${activePlan?.title ?? "training"} target. Ask me for form cues, meal swaps, or recovery adjustments anytime.';
+    return 'Stay locked onto ${profile?.dailyCalories ?? 2200} kcal/day and today\'s ${activePlan?.title ?? "workout"} plan. Ask me about meals, form tips, warm-ups, or recovery anytime.';
   }
 }

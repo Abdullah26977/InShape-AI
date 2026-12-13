@@ -1,10 +1,11 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_spacing.dart';
+import '../../../core/theme/ai_brand_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/glassmorphic_widgets.dart';
 import '../../../core/theme/neon_components.dart';
@@ -50,9 +51,6 @@ class _OnboardingChatScreenState extends ConsumerState<OnboardingChatScreen> {
       ? _heightCm
       : ((_heightFeet * 12) + _heightInches) * 2.54;
 
-  double get _effectiveWeightKg => _weightKg;
-  double get _effectiveTargetWeightKg => _targetWeightKg;
-
   void _advanceStep(int nextStep) {
     AppHaptics.light();
     setState(() => _step = nextStep);
@@ -78,8 +76,8 @@ class _OnboardingChatScreenState extends ConsumerState<OnboardingChatScreen> {
           sex: _sex,
           age: _age,
           heightCm: _effectiveHeightCm,
-          weightKg: _effectiveWeightKg,
-          targetWeightKg: _effectiveTargetWeightKg,
+          weightKg: _weightKg,
+          targetWeightKg: _targetWeightKg,
           activityLevel: _activityLevel,
           environment: _environment,
           daysPerWeek: _daysPerWeek,
@@ -93,26 +91,19 @@ class _OnboardingChatScreenState extends ConsumerState<OnboardingChatScreen> {
       sex: _sex,
       age: _age,
       heightCm: _effectiveHeightCm,
-      weightKg: _effectiveWeightKg,
-      targetWeightKg: _effectiveTargetWeightKg,
+      weightKg: _weightKg,
+      targetWeightKg: _targetWeightKg,
       activityLevel: _activityLevel,
       goal: _goal,
     );
 
     return Scaffold(
       appBar: AppBar(
-        title: Row(
+        title: const Row(
           children: [
-            Container(
-              width: 10,
-              height: 10,
-              decoration: const BoxDecoration(
-                color: AppColors.cyberCyan,
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.xs),
-            const Text('AI Coach Onboarding'),
+            AnimatedAICoreIcon(size: 30),
+            SizedBox(width: AppSpacing.xs),
+            Text('Quick Setup'),
           ],
         ),
         actions: [
@@ -123,7 +114,7 @@ class _OnboardingChatScreenState extends ConsumerState<OnboardingChatScreen> {
                 'STEP ${_step + 1}/4',
                 style: AppTypography.monoMetric(
                   fontSize: 12,
-                  color: AppColors.voltLime,
+                  color: AppColors.gold,
                 ),
               ),
             ),
@@ -136,7 +127,7 @@ class _OnboardingChatScreenState extends ConsumerState<OnboardingChatScreen> {
             LinearProgressIndicator(
               value: (_step + 1) / 4,
               backgroundColor: AppColors.charcoalElevated,
-              color: AppColors.voltLime,
+              color: AppColors.gold,
               minHeight: 3,
             ),
             Expanded(
@@ -146,7 +137,7 @@ class _OnboardingChatScreenState extends ConsumerState<OnboardingChatScreen> {
                 children: [
                   const _AgentBubble(
                     message:
-                        'Hey athlete — skip the 12-screen forms. Tell me your main mission and I will compute your BMR, TDEE, macros, and a 7-day AI workout split.',
+                        'Welcome! Let\'s skip long forms. First, pick your main fitness goal and I will build your daily calories, protein, and 7-day workout plan.',
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   _GoalQuestionBlock(
@@ -162,7 +153,7 @@ class _OnboardingChatScreenState extends ConsumerState<OnboardingChatScreen> {
                     const SizedBox(height: AppSpacing.sm),
                     const _AgentBubble(
                       message:
-                          'Locked in. Now share your biometrics so I can calibrate your Mifflin-St Jeor metabolism.',
+                          'Got it. Now enter your age, height, and weight so I can calculate your daily food and calorie targets.',
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     _BiometricsBlock(
@@ -202,7 +193,7 @@ class _OnboardingChatScreenState extends ConsumerState<OnboardingChatScreen> {
                     const SizedBox(height: AppSpacing.sm),
                     const _AgentBubble(
                       message:
-                          'Where are you training, how active is your lifestyle, and how many days per week can you commit?',
+                          'What gear do you have, how active is your day, and how many days per week do you want to train?',
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     _TrainingContextBlock(
@@ -227,20 +218,20 @@ class _OnboardingChatScreenState extends ConsumerState<OnboardingChatScreen> {
                     const SizedBox(height: AppSpacing.sm),
                     const _AgentBubble(
                       message:
-                          'Here are your personalized metabolic targets. Tap below and I will generate your 7-day split.',
+                          'Your daily targets are ready! Tap below to create your custom 7-day workout plan.',
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     AthleticCard(
-                      borderColor: AppColors.voltLime.withValues(alpha: 0.4),
-                      glowColor: AppColors.voltLime,
+                      gradient: AppColors.forestHeroGradient,
+                      borderColor: AppColors.gold.withValues(alpha: 0.55),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'DAILY METABOLIC BLUEPRINT',
+                            'YOUR DAILY PLAN SUMMARY',
                             style: AppTypography.displayTitle(
                               fontSize: 13,
-                              color: AppColors.cyberCyan,
+                              color: AppColors.emerald,
                             ),
                           ),
                           const SizedBox(height: AppSpacing.sm),
@@ -249,19 +240,19 @@ class _OnboardingChatScreenState extends ConsumerState<OnboardingChatScreen> {
                             runSpacing: AppSpacing.xs,
                             children: [
                               MetricPill(
-                                label: 'BMR',
+                                label: 'BASE BURN',
                                 value: '${preview.bmr.round()} kcal',
-                                accentColor: AppColors.cyberCyan,
+                                accentColor: AppColors.emerald,
                               ),
                               MetricPill(
-                                label: 'TDEE',
+                                label: 'DAILY BURN',
                                 value: '${preview.tdee.round()} kcal',
                                 accentColor: AppColors.textPrimary,
                               ),
                               MetricPill(
-                                label: 'DAILY TARGET',
+                                label: 'CALORIE GOAL',
                                 value: '${preview.dailyCalories} kcal',
-                                accentColor: AppColors.voltLime,
+                                accentColor: AppColors.gold,
                               ),
                               MetricPill(
                                 label: 'PROTEIN',
@@ -271,7 +262,7 @@ class _OnboardingChatScreenState extends ConsumerState<OnboardingChatScreen> {
                               MetricPill(
                                 label: 'CARBS',
                                 value: '${preview.carbsGrams} g',
-                                accentColor: AppColors.cyberCyan,
+                                accentColor: AppColors.goldBright,
                               ),
                               MetricPill(
                                 label: 'FATS',
@@ -296,11 +287,11 @@ class _OnboardingChatScreenState extends ConsumerState<OnboardingChatScreen> {
                                         color: AppColors.obsidian,
                                       ),
                                     )
-                                  : const Icon(Icons.auto_awesome_rounded),
+                                  : const Icon(Icons.bolt_rounded),
                               label: Text(
                                 coachState.isGeneratingPlan
-                                    ? 'Building Your 7-Day Split...'
-                                    : 'Generate AI Workout Plan',
+                                    ? 'Building Your Plan...'
+                                    : 'Build My Workout Plan',
                               ),
                             ),
                           ),
@@ -327,24 +318,12 @@ class _AgentBubble extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 32,
-          height: 32,
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: AppColors.aiOrbGradient,
-          ),
-          child: const Icon(
-            Icons.auto_awesome_rounded,
-            size: 18,
-            color: AppColors.obsidian,
-          ),
-        ),
+        const AnimatedAICoreIcon(size: 34, showOuterRing: false),
         const SizedBox(width: AppSpacing.xs),
         Expanded(
           child: AthleticCard(
             padding: const EdgeInsets.all(AppSpacing.sm),
-            borderColor: AppColors.cyberCyan.withValues(alpha: 0.35),
+            borderColor: AppColors.forestGlow,
             child: Text(message),
           ),
         ),
@@ -367,16 +346,16 @@ class _UserReplyPill extends StatelessWidget {
           vertical: AppSpacing.xs,
         ),
         decoration: BoxDecoration(
-          color: AppColors.voltLime.withValues(alpha: 0.16),
+          color: AppColors.gold.withValues(alpha: 0.14),
           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
           border: Border.all(
-            color: AppColors.voltLime.withValues(alpha: 0.5),
+            color: AppColors.gold.withValues(alpha: 0.5),
           ),
         ),
         child: Text(
           text,
           style: const TextStyle(
-            color: AppColors.voltLime,
+            color: AppColors.gold,
             fontWeight: FontWeight.w600,
             fontSize: 13,
           ),
@@ -405,16 +384,15 @@ class _GoalQuestionBlock extends StatelessWidget {
         return ChoiceChip(
           label: Text(goal.label),
           selected: isSelected,
-          selectedColor: AppColors.voltLime,
+          selectedColor: AppColors.gold,
           labelStyle: TextStyle(
             color: isSelected ? AppColors.obsidian : AppColors.textPrimary,
             fontWeight: FontWeight.w700,
           ),
           backgroundColor: AppColors.charcoalElevated,
           side: BorderSide(
-            color: isSelected
-                ? AppColors.voltLime
-                : AppColors.borderTranslucent,
+            color:
+                isSelected ? AppColors.gold : AppColors.borderTranslucent,
           ),
           onSelected: (_) => onSelect(goal),
         );
@@ -468,8 +446,7 @@ class _BiometricsBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final displayWeight =
-        useMetricWeight ? weightKg : (weightKg * 2.20462);
+    final displayWeight = useMetricWeight ? weightKg : (weightKg * 2.20462);
     final displayTarget =
         useMetricWeight ? targetWeightKg : (targetWeightKg * 2.20462);
 
@@ -478,7 +455,7 @@ class _BiometricsBlock extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Biological Sex',
+            'Gender',
             style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -489,7 +466,7 @@ class _BiometricsBlock extends StatelessWidget {
               return ChoiceChip(
                 label: Text(item.label),
                 selected: active,
-                selectedColor: AppColors.cyberCyan,
+                selectedColor: AppColors.emerald,
                 labelStyle: TextStyle(
                   color: active ? AppColors.obsidian : AppColors.textPrimary,
                   fontWeight: FontWeight.w600,
@@ -507,7 +484,7 @@ class _BiometricsBlock extends StatelessWidget {
                 '$age yrs',
                 style: AppTypography.monoMetric(
                   fontSize: 15,
-                  color: AppColors.voltLime,
+                  color: AppColors.gold,
                 ),
               ),
             ],
@@ -517,7 +494,7 @@ class _BiometricsBlock extends StatelessWidget {
             min: 14,
             max: 80,
             divisions: 66,
-            activeColor: AppColors.voltLime,
+            activeColor: AppColors.gold,
             onChanged: (v) => onAgeChanged(v.round()),
           ),
           Row(
@@ -541,7 +518,7 @@ class _BiometricsBlock extends StatelessWidget {
                 '${heightCm.round()} cm',
                 style: AppTypography.monoMetric(
                   fontSize: 15,
-                  color: AppColors.cyberCyan,
+                  color: AppColors.emerald,
                 ),
               ),
             ),
@@ -550,7 +527,7 @@ class _BiometricsBlock extends StatelessWidget {
               min: 130,
               max: 220,
               divisions: 90,
-              activeColor: AppColors.cyberCyan,
+              activeColor: AppColors.emerald,
               onChanged: onHeightCmChanged,
             ),
           ] else ...[
@@ -575,7 +552,9 @@ class _BiometricsBlock extends StatelessWidget {
                     initialValue: heightInches,
                     decoration: const InputDecoration(labelText: 'Inches'),
                     items: List.generate(12, (i) => i)
-                        .map((i) => DropdownMenuItem(value: i, child: Text('$i in')))
+                        .map(
+                          (i) => DropdownMenuItem(value: i, child: Text('$i in')),
+                        )
                         .toList(),
                     onChanged: (inch) {
                       if (inch != null) {
@@ -591,7 +570,7 @@ class _BiometricsBlock extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Weight & Target'),
+              const Text('Weight & Goal'),
               SegmentedButton<bool>(
                 segments: const [
                   ButtonSegment(value: true, label: Text('kg')),
@@ -618,13 +597,13 @@ class _BiometricsBlock extends StatelessWidget {
             min: 40,
             max: 160,
             divisions: 120,
-            activeColor: AppColors.voltLime,
+            activeColor: AppColors.gold,
             onChanged: onWeightChanged,
           ),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Target Weight'),
+              const Text('Goal Weight'),
               Text(
                 '${displayTarget.toStringAsFixed(1)} ${useMetricWeight ? 'kg' : 'lbs'}',
                 style: AppTypography.monoMetric(
@@ -648,7 +627,7 @@ class _BiometricsBlock extends StatelessWidget {
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: onContinue,
-                child: const Text('Confirm Biometrics'),
+                child: const Text('Save Body Details'),
               ),
             ),
           ],
@@ -686,7 +665,7 @@ class _TrainingContextBlock extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Workout Environment',
+            'Workout Gear',
             style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -698,7 +677,7 @@ class _TrainingContextBlock extends StatelessWidget {
               return ChoiceChip(
                 label: Text(env.label),
                 selected: active,
-                selectedColor: AppColors.voltLime,
+                selectedColor: AppColors.gold,
                 labelStyle: TextStyle(
                   color: active ? AppColors.obsidian : AppColors.textPrimary,
                   fontWeight: FontWeight.w600,
@@ -731,12 +710,12 @@ class _TrainingContextBlock extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Training Days / Week'),
+              const Text('Workout Days / Week'),
               Text(
                 '$daysPerWeek days',
                 style: AppTypography.monoMetric(
                   fontSize: 15,
-                  color: AppColors.voltLime,
+                  color: AppColors.gold,
                 ),
               ),
             ],
@@ -746,7 +725,7 @@ class _TrainingContextBlock extends StatelessWidget {
             min: 1,
             max: 7,
             divisions: 6,
-            activeColor: AppColors.voltLime,
+            activeColor: AppColors.gold,
             onChanged: (v) => onDaysChanged(v.round()),
           ),
           if (showContinue) ...[
@@ -755,7 +734,7 @@ class _TrainingContextBlock extends StatelessWidget {
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: onContinue,
-                child: const Text('Compute My Macros'),
+                child: const Text('Calculate My Daily Plan'),
               ),
             ),
           ],

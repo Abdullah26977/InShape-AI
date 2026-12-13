@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:uuid/uuid.dart';
 
@@ -55,6 +55,8 @@ class _PoseTrainerScreenState extends ConsumerState<PoseTrainerScreen> {
   InputImageRotation _sensorRotation = InputImageRotation.rotation90deg;
 
   int _elapsedSeconds = 0;
+  int _targetReps = 12;
+  bool _voiceMuted = false;
   Timer? _clockTimer;
   Timer? _simTimer;
   bool _isSimulating = false;
@@ -84,7 +86,7 @@ class _PoseTrainerScreenState extends ConsumerState<PoseTrainerScreen> {
     if (kIsWeb) {
       setState(() {
         _cameraFallbackReason =
-            'Live ML Kit camera tracking runs on Android/iOS devices. Use Simulated Pose Mode below to test the state machine.';
+            'Live camera tracking works on Android & iPhone. Tap below to preview with the Simulated Pose Demo.';
       });
       return;
     }
@@ -95,7 +97,7 @@ class _PoseTrainerScreenState extends ConsumerState<PoseTrainerScreen> {
         if (!mounted) return;
         setState(() {
           _cameraFallbackReason =
-              'Camera permission denied. Enable camera access or preview with Simulated Pose Mode.';
+              'Camera access is disabled. Enable camera permission or preview with Simulated Pose Mode.';
         });
         return;
       }
@@ -105,7 +107,7 @@ class _PoseTrainerScreenState extends ConsumerState<PoseTrainerScreen> {
         if (!mounted) return;
         setState(() {
           _cameraFallbackReason =
-              'No physical camera found (emulator environment). Simulated Pose Mode is ready below.';
+              'No camera detected on this device. Start the Simulated Pose Demo below to test rep counting.';
         });
         return;
       }
@@ -119,7 +121,7 @@ class _PoseTrainerScreenState extends ConsumerState<PoseTrainerScreen> {
       if (!mounted) return;
       setState(() {
         _cameraFallbackReason =
-            'Camera unavailable ($error). Use Simulated Pose Mode to test.';
+            'Camera unavailable ($error). Start the Simulated Pose Demo below.';
       });
     }
   }
@@ -186,11 +188,13 @@ class _PoseTrainerScreenState extends ConsumerState<PoseTrainerScreen> {
     final eval = _machine.processFrame(snapshot);
     final tts = ref.read(ttsServiceProvider);
 
-    if (eval.repJustCompleted) {
-      AppHaptics.light();
-      unawaited(tts.speakCue('Rep ${eval.repCount}', force: true));
-    } else if (eval.alertMessage != null && eval.hasAllLandmarks) {
-      unawaited(tts.speakCue(eval.alertMessage!));
+    if (!_voiceMuted) {
+      if (eval.repJustCompleted) {
+        AppHaptics.light();
+        unawaited(tts.speakCue('Rep ${eval.repCount}', force: true));
+      } else if (eval.alertMessage != null && eval.hasAllLandmarks) {
+        unawaited(tts.speakCue(eval.alertMessage!));
+      }
     }
 
     if (!mounted) return;
@@ -212,6 +216,12 @@ class _PoseTrainerScreenState extends ConsumerState<PoseTrainerScreen> {
     });
   }
 
+  void _toggleVoice() {
+    AppHaptics.selection();
+    setState(() => _voiceMuted = !_voiceMuted);
+    ref.read(ttsServiceProvider).setMuted(_voiceMuted);
+  }
+
   void _toggleSimulation() {
     AppHaptics.medium();
     if (_isSimulating) {
@@ -223,7 +233,7 @@ class _PoseTrainerScreenState extends ConsumerState<PoseTrainerScreen> {
     setState(() => _isSimulating = true);
     _simTimer = Timer.periodic(const Duration(milliseconds: 120), (_) {
       _simPhase += 0.28;
-      final cycle = (1 - ( _simPhase % 2 - 1).abs()); // triangle wave 0..1
+      final cycle = (1 - (_simPhase % 2 - 1).abs());
       final snap = _buildSyntheticPose(cycle);
       _applySnapshot(
         snap,
@@ -235,22 +245,32 @@ class _PoseTrainerScreenState extends ConsumerState<PoseTrainerScreen> {
 
   PoseSnapshot _buildSyntheticPose(double depth01) {
     final isPress = _exerciseId == 'shoulder_press';
-    final kneeBendY = isPress ? 0.0 : depth01 * 130;
+    final isDeadlift = _exerciseId == 'deadlift';
+    final kneeBendY = (isPress || isDeadlift) ? 0.0 : depth01 * 130;
     final hipY = 640 + kneeBendY;
-    final shoulderY = 390 + kneeBendY;
+    final shoulderY = isDeadlift
+        ? 390 + (depth01 * 185)
+        : 390 + kneeBendY;
+    final shoulderXOffset = isDeadlift ? depth01 * 80 : 0.0;
     final elbowFlex = depth01 * 120;
 
     return PoseSnapshot(
       joints: {
-        JointRole.leftShoulder: PosePoint2D(x: 280, y: shoulderY),
-        JointRole.rightShoulder: PosePoint2D(x: 440, y: shoulderY),
+        JointRole.leftShoulder: PosePoint2D(
+          x: 280 + shoulderXOffset,
+          y: shoulderY,
+        ),
+        JointRole.rightShoulder: PosePoint2D(
+          x: 440 + shoulderXOffset,
+          y: shoulderY,
+        ),
         JointRole.leftElbow: isPress
             ? PosePoint2D(
                 x: 215 + (depth01 * 45),
                 y: shoulderY - (depth01 * 110),
               )
             : PosePoint2D(
-                x: 240,
+                x: 240 + shoulderXOffset,
                 y: shoulderY + 120 - (elbowFlex * 0.25),
               ),
         JointRole.rightElbow: isPress
@@ -259,7 +279,7 @@ class _PoseTrainerScreenState extends ConsumerState<PoseTrainerScreen> {
                 y: shoulderY - (depth01 * 110),
               )
             : PosePoint2D(
-                x: 480,
+                x: 480 + shoulderXOffset,
                 y: shoulderY + 120 - (elbowFlex * 0.25),
               ),
         JointRole.leftWrist: isPress
@@ -268,7 +288,7 @@ class _PoseTrainerScreenState extends ConsumerState<PoseTrainerScreen> {
                 y: shoulderY - 90 - (depth01 * 135),
               )
             : PosePoint2D(
-                x: 240,
+                x: 240 + shoulderXOffset,
                 y: shoulderY + 230 - (elbowFlex * 1.4),
               ),
         JointRole.rightWrist: isPress
@@ -277,18 +297,18 @@ class _PoseTrainerScreenState extends ConsumerState<PoseTrainerScreen> {
                 y: shoulderY - 90 - (depth01 * 135),
               )
             : PosePoint2D(
-                x: 480,
+                x: 480 + shoulderXOffset,
                 y: shoulderY + 230 - (elbowFlex * 1.4),
               ),
-        JointRole.leftHip: PosePoint2D(x: 300, y: hipY),
-        JointRole.rightHip: PosePoint2D(x: 420, y: hipY),
+        JointRole.leftHip: PosePoint2D(x: 300 - (isDeadlift ? depth01 * 70 : 0), y: hipY),
+        JointRole.rightHip: PosePoint2D(x: 420 - (isDeadlift ? depth01 * 70 : 0), y: hipY),
         JointRole.leftKnee: PosePoint2D(
-          x: 285 - (depth01 * 45),
-          y: 860 - (depth01 * 30),
+          x: 285 - (depth01 * (isDeadlift ? 5 : 45)),
+          y: 860 - (depth01 * (isDeadlift ? 5 : 30)),
         ),
         JointRole.rightKnee: PosePoint2D(
-          x: 435 + (depth01 * 45),
-          y: 860 - (depth01 * 30),
+          x: 435 + (depth01 * (isDeadlift ? 5 : 45)),
+          y: 860 - (depth01 * (isDeadlift ? 5 : 30)),
         ),
         JointRole.leftAnkle: const PosePoint2D(x: 295, y: 1090),
         JointRole.rightAnkle: const PosePoint2D(x: 425, y: 1090),
@@ -308,7 +328,7 @@ class _PoseTrainerScreenState extends ConsumerState<PoseTrainerScreen> {
       exerciseId: _exerciseId,
       exerciseName: catalog.name,
       reps: _machine.repCount,
-      targetReps: 12,
+      targetReps: _targetReps,
       formAccuracyPercent: _machine.formAccuracyPercent,
       caloriesBurned: _machine.estimatedCaloriesBurned,
       durationSeconds: _elapsedSeconds,
@@ -358,7 +378,9 @@ class _PoseTrainerScreenState extends ConsumerState<PoseTrainerScreen> {
             CameraPreview(_cameraController!)
           else
             Container(
-              color: AppColors.obsidian,
+              decoration: const BoxDecoration(
+                gradient: AppColors.forestHeroGradient,
+              ),
               alignment: Alignment.center,
               padding: const EdgeInsets.all(AppSpacing.xl),
               child: Column(
@@ -367,11 +389,11 @@ class _PoseTrainerScreenState extends ConsumerState<PoseTrainerScreen> {
                   const Icon(
                     Icons.accessibility_new_rounded,
                     size: 64,
-                    color: AppColors.cyberCyan,
+                    color: AppColors.gold,
                   ),
                   const SizedBox(height: AppSpacing.md),
                   Text(
-                    _cameraFallbackReason ?? 'Initializing Pose Engine...',
+                    _cameraFallbackReason ?? 'Starting AI Camera Coach...',
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: AppColors.textSecondary),
                   ),
@@ -385,15 +407,14 @@ class _PoseTrainerScreenState extends ConsumerState<PoseTrainerScreen> {
                     ),
                     label: Text(
                       _isSimulating
-                          ? 'Stop Simulated Pose'
-                          : 'Start Simulated Pose Demo',
+                          ? 'Stop Pose Demo'
+                          : 'Start Pose Demo',
                     ),
                   ),
                 ],
               ),
             ),
 
-          // Live Neon Skeletal Overlay
           IgnorePointer(
             child: CustomPaint(
               painter: PoseSkeletonPainter(
@@ -409,7 +430,6 @@ class _PoseTrainerScreenState extends ConsumerState<PoseTrainerScreen> {
             ),
           ),
 
-          // Top HUD
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.md),
@@ -449,12 +469,27 @@ class _PoseTrainerScreenState extends ConsumerState<PoseTrainerScreen> {
                                   ),
                                 ),
                                 selected: selected,
-                                selectedColor: AppColors.voltLime,
+                                selectedColor: AppColors.gold,
                                 backgroundColor: AppColors.glassOverlay,
                                 onSelected: (_) => _switchExercise(item.id),
                               );
                             },
                           ),
+                        ),
+                      ),
+                      IconButton.filled(
+                        tooltip: _voiceMuted ? 'Unmute voice' : 'Mute voice',
+                        style: IconButton.styleFrom(
+                          backgroundColor: AppColors.glassOverlay,
+                        ),
+                        onPressed: _toggleVoice,
+                        icon: Icon(
+                          _voiceMuted
+                              ? Icons.volume_off_rounded
+                              : Icons.volume_up_rounded,
+                          color: _voiceMuted
+                              ? AppColors.textMuted
+                              : AppColors.emerald,
                         ),
                       ),
                       if (_cameras.length > 1)
@@ -473,8 +508,8 @@ class _PoseTrainerScreenState extends ConsumerState<PoseTrainerScreen> {
                   ),
                   const SizedBox(height: AppSpacing.sm),
 
-                  // Rep Counter + Phase HUD
                   GlassmorphicContainer(
+                    borderColor: AppColors.forestGlow,
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.md,
                       vertical: AppSpacing.sm,
@@ -494,10 +529,10 @@ class _PoseTrainerScreenState extends ConsumerState<PoseTrainerScreen> {
                               ),
                             ),
                             Text(
-                              '${_machine.repCount}',
+                              '${_machine.repCount} / $_targetReps',
                               style: AppTypography.monoMetric(
-                                fontSize: 32,
-                                color: AppColors.voltLime,
+                                fontSize: 28,
+                                color: AppColors.gold,
                               ),
                             ),
                           ],
@@ -516,7 +551,7 @@ class _PoseTrainerScreenState extends ConsumerState<PoseTrainerScreen> {
                               (eval?.phase ?? RepPhase.ready).label.toUpperCase(),
                               style: AppTypography.displayTitle(
                                 fontSize: 15,
-                                color: AppColors.cyberCyan,
+                                color: AppColors.emerald,
                               ),
                             ),
                           ],
@@ -550,7 +585,7 @@ class _PoseTrainerScreenState extends ConsumerState<PoseTrainerScreen> {
                     GlassmorphicContainer(
                       borderColor: hasAlert
                           ? AppColors.coralRed
-                          : AppColors.cyberCyan,
+                          : AppColors.emerald,
                       backgroundColor: hasAlert
                           ? AppColors.coralRed.withValues(alpha: 0.25)
                           : AppColors.glassOverlay,
@@ -562,7 +597,7 @@ class _PoseTrainerScreenState extends ConsumerState<PoseTrainerScreen> {
                                 : Icons.info_outline_rounded,
                             color: hasAlert
                                 ? AppColors.coralRed
-                                : AppColors.cyberCyan,
+                                : AppColors.emerald,
                           ),
                           const SizedBox(width: AppSpacing.xs),
                           Expanded(
@@ -582,22 +617,71 @@ class _PoseTrainerScreenState extends ConsumerState<PoseTrainerScreen> {
                   ],
                   const Spacer(),
 
-                  // Bottom action dock
                   GlassmorphicContainer(
-                    child: Row(
+                    borderColor: AppColors.forestGlow,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (_cameraReady)
-                          OutlinedButton(
-                            onPressed: _toggleSimulation,
-                            child: Text(_isSimulating ? 'Stop Sim' : 'Sim'),
-                          ),
-                        if (_cameraReady) const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: ElevatedButton.icon(
-                            onPressed: _finishSet,
-                            icon: const Icon(Icons.flag_rounded),
-                            label: const Text('Finish Set & Save'),
-                          ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'Rep Goal:',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textSecondary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Wrap(
+                              spacing: 6,
+                              children: [8, 10, 12, 15].map((r) {
+                                final sel = r == _targetReps;
+                                return GestureDetector(
+                                  onTap: () => setState(() => _targetReps = r),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: sel
+                                          ? AppColors.gold
+                                          : AppColors.charcoalElevated,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      '$r',
+                                      style: AppTypography.monoMetric(
+                                        fontSize: 12,
+                                        color: sel
+                                            ? AppColors.obsidian
+                                            : AppColors.textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Row(
+                          children: [
+                            if (_cameraReady)
+                              OutlinedButton(
+                                onPressed: _toggleSimulation,
+                                child: Text(_isSimulating ? 'Stop Sim' : 'Demo'),
+                              ),
+                            if (_cameraReady) const SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: ElevatedButton.icon(
+                                onPressed: _finishSet,
+                                icon: const Icon(Icons.flag_rounded),
+                                label: const Text('Finish Set & Save'),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),

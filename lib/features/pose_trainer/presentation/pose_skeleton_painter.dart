@@ -1,14 +1,14 @@
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
 import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/pose_angle_math.dart';
 import '../domain/exercise_biomechanics.dart';
 
-/// Draws glowing neon skeletal links, Coral Red joint error highlights,
-/// and a real-time biomechanical joint-angle arc over the camera feed.
+/// Draws glowing Championship Gold skeletal links, Crimson Red joint fault highlights,
+/// and a real-time Emerald joint-angle arc over the camera feed.
 class PoseSkeletonPainter extends CustomPainter {
   const PoseSkeletonPainter({
     required this.snapshot,
@@ -64,7 +64,7 @@ class PoseSkeletonPainter extends CustomPainter {
 
       final isAlertBone =
           flaggedJoints.contains(bone.$1) || flaggedJoints.contains(bone.$2);
-      final color = isAlertBone ? AppColors.coralRed : AppColors.voltLime;
+      final color = isAlertBone ? AppColors.coralRed : AppColors.gold;
 
       final glowPaint = Paint()
         ..color = color.withValues(alpha: 0.35)
@@ -81,13 +81,12 @@ class PoseSkeletonPainter extends CustomPainter {
       canvas.drawLine(a, b, linePaint);
     }
 
-    // Draw live joint angle arc around primary vertex joint
     final vertex = mapped[angleVertexJoint];
     if (vertex != null) {
       final arcPaint = Paint()
         ..color = flaggedJoints.contains(angleVertexJoint)
             ? AppColors.coralRed
-            : AppColors.cyberCyan
+            : AppColors.emerald
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.6;
 
@@ -115,11 +114,9 @@ class PoseSkeletonPainter extends CustomPainter {
       textPainter.paint(canvas, vertex + const Offset(18, -18));
     }
 
-    // Draw joint nodes
     for (final entry in mapped.entries) {
       final isFlagged = flaggedJoints.contains(entry.key);
-      final nodeColor =
-          isFlagged ? AppColors.coralRed : AppColors.cyberCyan;
+      final nodeColor = isFlagged ? AppColors.coralRed : AppColors.emerald;
 
       if (isFlagged) {
         canvas.drawCircle(

@@ -4,9 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_spacing.dart';
+import 'ai_brand_icons.dart';
 import 'app_theme.dart';
 
-/// Elevated Charcoal container with a subtle 1px translucent border and optional accent glow.
+/// Matte dark forest-slate card with subtle hairline border and optional glow.
 class AthleticCard extends StatelessWidget {
   const AthleticCard({
     super.key,
@@ -14,6 +15,7 @@ class AthleticCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(AppSpacing.md),
     this.borderColor = AppColors.borderTranslucent,
     this.glowColor,
+    this.gradient = AppColors.obsidianCardGradient,
     this.borderRadius = AppSpacing.radiusLg,
     this.onTap,
   });
@@ -22,21 +24,22 @@ class AthleticCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final Color borderColor;
   final Color? glowColor;
+  final Gradient gradient;
   final double borderRadius;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final decoration = BoxDecoration(
-      gradient: AppColors.obsidianCardGradient,
+      gradient: gradient,
       borderRadius: BorderRadius.circular(borderRadius),
       border: Border.all(color: borderColor, width: 1),
       boxShadow: glowColor == null
           ? null
           : [
               BoxShadow(
-                color: glowColor!.withValues(alpha: 0.14),
-                blurRadius: 20,
+                color: glowColor!.withValues(alpha: 0.16),
+                blurRadius: 18,
                 spreadRadius: 1,
               ),
             ],
@@ -105,12 +108,12 @@ class GlassmorphicContainer extends StatelessWidget {
   }
 }
 
-/// Animated glowing Cyber Cyan / Volt Lime orb used to summon the persistent AI Coach.
+/// Custom animated Tactical AI Core button to summon the persistent AI Coach.
 class NeonCoachOrbButton extends StatefulWidget {
   const NeonCoachOrbButton({
     super.key,
     required this.onPressed,
-    this.size = 56,
+    this.size = 58,
   });
 
   final VoidCallback onPressed;
@@ -138,37 +141,65 @@ class _NeonCoachOrbButtonState extends State<NeonCoachOrbButton>
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
-        final glow = 10 + (_controller.value * 10);
+        final glow = 8 + (_controller.value * 10);
         return GestureDetector(
           onTap: () {
             AppHaptics.medium();
             widget.onPressed();
           },
           child: Container(
-            width: widget.size,
-            height: widget.size,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: AppColors.aiOrbGradient,
+              gradient: const LinearGradient(
+                colors: [AppColors.forestGreen, AppColors.obsidian],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(32),
+              border: Border.all(
+                color: AppColors.gold.withValues(alpha: 0.78),
+                width: 1.4,
+              ),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.cyberCyan.withValues(alpha: 0.42),
+                  color: AppColors.emerald.withValues(alpha: 0.25),
                   blurRadius: glow,
                   spreadRadius: 1,
                 ),
                 BoxShadow(
-                  color: AppColors.voltLime.withValues(alpha: 0.28),
-                  blurRadius: glow * 1.2,
-                  spreadRadius: 0.5,
+                  color: AppColors.gold.withValues(alpha: 0.28),
+                  blurRadius: glow * 1.1,
                 ),
               ],
             ),
-            child: const Center(
-              child: Icon(
-                Icons.auto_awesome_rounded,
-                color: AppColors.obsidian,
-                size: 26,
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AnimatedAICoreIcon(size: widget.size * 0.58),
+                const SizedBox(width: 6),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'AI COACH',
+                      style: AppTypography.displayTitle(
+                        fontSize: 11,
+                        color: AppColors.gold,
+                      ),
+                    ),
+                    const Text(
+                      'Ask now',
+                      style: TextStyle(
+                        fontSize: 9,
+                        color: AppColors.textSecondary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(width: 4),
+              ],
             ),
           ),
         );

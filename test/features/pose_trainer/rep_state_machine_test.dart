@@ -96,5 +96,39 @@ void main() {
       expect(eval.repCount, 1);
       expect(eval.repJustCompleted, isTrue);
     });
+
+    test('tracks deadlift hip-hinge rep cleanly', () {
+      final machine = RepStateMachine(
+        exerciseId: 'deadlift',
+        smoothingAlpha: 1.0,
+      );
+
+      PoseSnapshot hingeFrame(double shoulderX, double shoulderY) {
+        return PoseSnapshot(
+          joints: {
+            JointRole.leftShoulder: PosePoint2D(x: shoulderX, y: shoulderY),
+            JointRole.leftHip: const PosePoint2D(x: 300, y: 600),
+            JointRole.leftKnee: const PosePoint2D(x: 310, y: 820),
+            JointRole.leftAnkle: const PosePoint2D(x: 300, y: 1050),
+          },
+        );
+      }
+
+      var eval = machine.processFrame(hingeFrame(300, 360));
+      expect(eval.phase, RepPhase.ready);
+
+      // Hinge down ~125 deg
+      eval = machine.processFrame(hingeFrame(440, 480));
+      expect(eval.phase, RepPhase.descending);
+
+      // Deep hinge ~95 deg
+      eval = machine.processFrame(hingeFrame(520, 580));
+      expect(eval.phase, RepPhase.peak);
+
+      // Stand tall lockout
+      eval = machine.processFrame(hingeFrame(300, 360));
+      expect(eval.repCount, 1);
+      expect(eval.repJustCompleted, isTrue);
+    });
   });
 }

@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../features/ai_coach/presentation/ai_coach_drawer.dart';
 import '../../features/ai_coach/presentation/coach_controller.dart';
@@ -16,10 +16,12 @@ import '../../features/nutrition/presentation/food_scanner_screen.dart';
 import '../../features/nutrition/presentation/nutrition_screen.dart';
 import '../../features/pose_trainer/presentation/pose_trainer_screen.dart';
 import '../../features/reminders/presentation/reminders_settings_screen.dart';
+import '../../features/tools/presentation/fitness_tools_screen.dart';
 import '../../features/workouts_3d/presentation/exercise_detail_screen.dart';
 import '../../features/workouts_3d/presentation/workouts_split_screen.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_spacing.dart';
+import '../theme/ai_brand_icons.dart';
 import '../theme/app_theme.dart';
 import '../theme/glassmorphic_widgets.dart';
 
@@ -107,6 +109,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
+                path: '/progress',
+                builder: (context, state) => const ProgressTelemetryScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: '/reminders',
                 builder: (context, state) => const RemindersSettingsScreen(),
               ),
@@ -117,6 +127,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/telemetry',
         builder: (context, state) => const ProgressTelemetryScreen(),
+      ),
+      GoRoute(
+        path: '/tools',
+        builder: (context, state) => const FitnessToolsScreen(),
       ),
       GoRoute(
         path: '/exercise/:id',
@@ -162,38 +176,44 @@ class _BootstrapSplashScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                gradient: AppColors.aiOrbGradient,
-                borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: AppColors.forestHeroGradient,
+        ),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const InShapeCrestLogo(size: 76),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                'INSHAPE AI',
+                style: AppTypography.displayTitle(
+                  fontSize: 24,
+                  color: AppColors.gold,
+                ),
               ),
-              child: const Icon(
-                Icons.bolt_rounded,
-                size: 38,
-                color: AppColors.obsidian,
+              const SizedBox(height: 4),
+              const Text(
+                'TRAIN SMART • STAY STRONG',
+                style: TextStyle(
+                  fontSize: 11,
+                  letterSpacing: 1.6,
+                  color: AppColors.emerald,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              'INSHAPE AI',
-              style: AppTypography.displayTitle(fontSize: 22),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            const SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.5,
-                color: AppColors.voltLime,
+              const SizedBox(height: AppSpacing.lg),
+              const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: AppColors.gold,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -231,40 +251,47 @@ class _InShapeMainShell extends StatelessWidget {
       ),
       bottomNavigationBar: Padding(
         padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md,
+          AppSpacing.sm,
           0,
-          AppSpacing.md,
+          AppSpacing.sm,
           AppSpacing.sm,
         ),
         child: GlassmorphicContainer(
           borderRadius: AppSpacing.radiusXl,
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
+          borderColor: AppColors.forestGlow.withValues(alpha: 0.6),
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               _NavItem(
-                icon: Icons.bolt_rounded,
+                icon: Icons.home_rounded,
                 label: 'Home',
                 selected: navigationShell.currentIndex == 0,
                 onTap: () => _onTapBranch(0),
               ),
               _NavItem(
-                icon: Icons.view_in_ar_rounded,
-                label: '3D Split',
+                icon: Icons.fitness_center_rounded,
+                label: 'Workouts',
                 selected: navigationShell.currentIndex == 1,
                 onTap: () => _onTapBranch(1),
               ),
               _NavItem(
-                icon: Icons.camera_alt_outlined,
-                label: 'Nutrition',
+                icon: Icons.restaurant_rounded,
+                label: 'Diet',
                 selected: navigationShell.currentIndex == 2,
                 onTap: () => _onTapBranch(2),
               ),
               _NavItem(
-                icon: Icons.notifications_active_outlined,
-                label: 'Habits',
+                icon: Icons.bar_chart_rounded,
+                label: 'Progress',
                 selected: navigationShell.currentIndex == 3,
                 onTap: () => _onTapBranch(3),
+              ),
+              _NavItem(
+                icon: Icons.person_rounded,
+                label: 'Profile',
+                selected: navigationShell.currentIndex == 4,
+                onTap: () => _onTapBranch(4),
               ),
             ],
           ),
@@ -289,28 +316,32 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.voltLime : AppColors.textSecondary;
+    final color = selected ? AppColors.gold : AppColors.textSecondary;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
-          color: selected
-              ? AppColors.voltLime.withValues(alpha: 0.14)
-              : Colors.transparent,
+          color: selected ? AppColors.deepForest : Colors.transparent,
           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+          border: selected
+              ? Border.all(
+                  color: AppColors.gold.withValues(alpha: 0.45),
+                  width: 1,
+                )
+              : null,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: color, size: 22),
+            Icon(icon, color: color, size: 21),
             const SizedBox(height: 2),
             Text(
               label,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 10.5,
                 color: color,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
               ),

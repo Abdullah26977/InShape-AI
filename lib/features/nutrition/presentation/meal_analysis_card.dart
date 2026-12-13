@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_spacing.dart';
+import '../../../core/theme/ai_brand_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/glassmorphic_widgets.dart';
 import '../domain/meal_models.dart';
@@ -50,7 +51,7 @@ class _MealAnalysisCardState extends State<MealAnalysisCard> {
         : (_draft.healthScore >= 55 ? AppColors.amber : AppColors.coralRed);
 
     return AthleticCard(
-      borderColor: AppColors.cyberCyan.withValues(alpha: 0.45),
+      borderColor: AppColors.forestGlow,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -102,7 +103,6 @@ class _MealAnalysisCardState extends State<MealAnalysisCard> {
           ),
           const SizedBox(height: AppSpacing.md),
 
-          // Macro summary row
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -110,7 +110,7 @@ class _MealAnalysisCardState extends State<MealAnalysisCard> {
                 label: 'CALORIES',
                 value: '${_draft.scaledCalories}',
                 unit: 'kcal',
-                color: AppColors.voltLime,
+                color: AppColors.gold,
               ),
               _MacroTile(
                 label: 'PROTEIN',
@@ -122,7 +122,7 @@ class _MealAnalysisCardState extends State<MealAnalysisCard> {
                 label: 'CARBS',
                 value: _draft.scaledCarbs.toStringAsFixed(0),
                 unit: 'g',
-                color: AppColors.cyberCyan,
+                color: AppColors.goldBright,
               ),
               _MacroTile(
                 label: 'FATS',
@@ -134,12 +134,11 @@ class _MealAnalysisCardState extends State<MealAnalysisCard> {
           ),
           const SizedBox(height: AppSpacing.md),
 
-          // Portion Multiplier Slider (0.5x to 2.0x)
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text(
-                'Portion Size Multiplier',
+                'Portion Size',
                 style: TextStyle(
                   fontSize: 13,
                   color: AppColors.textSecondary,
@@ -149,7 +148,7 @@ class _MealAnalysisCardState extends State<MealAnalysisCard> {
                 '${_draft.portionMultiplier.toStringAsFixed(1)}x (${_draft.scaledTotalGrams.round()}g)',
                 style: AppTypography.monoMetric(
                   fontSize: 13,
-                  color: AppColors.voltLime,
+                  color: AppColors.gold,
                 ),
               ),
             ],
@@ -159,7 +158,7 @@ class _MealAnalysisCardState extends State<MealAnalysisCard> {
             min: 0.5,
             max: 2.0,
             divisions: 15,
-            activeColor: AppColors.voltLime,
+            activeColor: AppColors.gold,
             onChanged: (v) {
               AppHaptics.selection();
               setState(() {
@@ -170,7 +169,7 @@ class _MealAnalysisCardState extends State<MealAnalysisCard> {
 
           const SizedBox(height: AppSpacing.xs),
           const Text(
-            'Identified Items',
+            'Food Items Found',
             style: TextStyle(
               fontSize: 12,
               color: AppColors.textSecondary,
@@ -205,20 +204,16 @@ class _MealAnalysisCardState extends State<MealAnalysisCard> {
           Container(
             padding: const EdgeInsets.all(AppSpacing.sm),
             decoration: BoxDecoration(
-              color: AppColors.cyberCyan.withValues(alpha: 0.08),
+              color: AppColors.deepForest,
               borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
               border: Border.all(
-                color: AppColors.cyberCyan.withValues(alpha: 0.28),
+                color: AppColors.forestGlow,
               ),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
-                  Icons.auto_awesome_rounded,
-                  size: 16,
-                  color: AppColors.cyberCyan,
-                ),
+                const AnimatedAICoreIcon(size: 20, showOuterRing: false),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -241,7 +236,7 @@ class _MealAnalysisCardState extends State<MealAnalysisCard> {
               return ChoiceChip(
                 label: Text(t.label),
                 selected: selected,
-                selectedColor: AppColors.voltLime,
+                selectedColor: AppColors.gold,
                 labelStyle: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -276,7 +271,7 @@ class _MealAnalysisCardState extends State<MealAnalysisCard> {
                     );
                   },
                   icon: const Icon(Icons.check_rounded),
-                  label: const Text('Save to Daily Log'),
+                  label: const Text('Save Meal'),
                 ),
               ),
             ],

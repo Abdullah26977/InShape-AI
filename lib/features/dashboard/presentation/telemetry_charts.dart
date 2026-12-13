@@ -36,7 +36,7 @@ class NeonTrendLineChart extends StatelessWidget {
         height: 170,
         child: Center(
           child: Text(
-            'Log data to unlock trend graph',
+            'Complete a session or log data to see your trend',
             style: TextStyle(color: AppColors.textMuted),
           ),
         ),
@@ -90,7 +90,9 @@ class NeonTrendLineChart extends StatelessWidget {
             bottomTitles: AxisTitles(
               sideTitles: SideTitles(
                 showTitles: true,
-                interval: points.length > 6 ? (points.length / 4).ceilToDouble() : 1,
+                interval: points.length > 6
+                    ? (points.length / 4).ceilToDouble()
+                    : 1,
                 getTitlesWidget: (value, _) {
                   final idx = value.toInt();
                   if (idx < 0 || idx >= points.length) {
@@ -178,7 +180,7 @@ class CalorieAdherenceBarChart extends StatelessWidget {
         height: 170,
         child: Center(
           child: Text(
-            'Scan or log meals to track adherence',
+            'Scan or log meals to track daily calories',
             style: TextStyle(color: AppColors.textMuted),
           ),
         ),
@@ -251,7 +253,7 @@ class CalorieAdherenceBarChart extends StatelessWidget {
               getTooltipItem: (group, _, rod, __) => BarTooltipItem(
                 '${rod.toY.round()} kcal',
                 const TextStyle(
-                  color: AppColors.voltLime,
+                  color: AppColors.gold,
                   fontWeight: FontWeight.w700,
                   fontSize: 12,
                 ),
@@ -273,7 +275,7 @@ class CalorieAdherenceBarChart extends StatelessWidget {
                         ? AppColors.charcoalElevated
                         : (points[i].value > targetCalories * 1.1
                             ? AppColors.coralRed
-                            : AppColors.voltLime),
+                            : AppColors.gold),
                   ),
                 ],
               ),
